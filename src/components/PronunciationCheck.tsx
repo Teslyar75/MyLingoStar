@@ -45,6 +45,11 @@ const MODES: Array<{ id: Mode; label: string }> = [
   { id: 'audio', label: 'Аудио' },
 ];
 
+/** Качественное произношение: порог слота качества на складе. */
+const QUALITY_SCORE = 85;
+/** Пауза, чтобы увидеть оценку перед следующим предложением. */
+const NEXT_DELAY_MS = 1200;
+
 /** Речевая проверка в одну карточку: слово, чтение, перевод с русского или повтор за образцом. */
 export function PronunciationCheck({
   word,
@@ -79,8 +84,16 @@ export function PronunciationCheck({
 
   const webStop = useRef<(() => void) | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const frame = useRef<number | null>(null);
   const mounted = useRef(true);
+
+  const clearAdvance = () => {
+    if (advanceTimer.current) {
+      clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+    }
+  };
 
   const readings = useMemo(
     () => sentences.map((s) => s.en).filter(Boolean).slice(0, 5),
@@ -101,6 +114,9 @@ export function PronunciationCheck({
 
   const asrMode = mode === 'word' || mode === 'audio' ? 'word' : 'sentence';
   const expected = current.en || word;
+  const canSwitchSentence =
+    (mode === 'reading' && readings.length > 1) ||
+    (mode === 'translation' && pairs.length > 1);
 
   useEffect(() => {
     mounted.current = true;
@@ -111,13 +127,16 @@ export function PronunciationCheck({
       mounted.current = false;
       webStop.current?.();
       if (timer.current) clearTimeout(timer.current);
+      clearAdvance();
       if (frame.current !== null) cancelAnimationFrame(frame.current);
     };
   }, []);
 
   useEffect(() => {
+    clearAdvance();
     setResult(null);
     setError(null);
+    setStatus('');
     setHint(false);
     setLevel(0);
   }, [mode, sentenceIndex]);
@@ -173,6 +192,15 @@ export function PronunciationCheck({
       setStatus('');
       setError(data.error ? 'Слова не распознаны — попробуйте ещё раз чуть громче.' : null);
       if (!data.error && data.score > 0) void recordAttempt(data.score, sentenceIndex);
+      if (!data.error && data.score >= QUALITY_SCORE && canSwitchSentence) {
+        setStatus('Качественно — следующее предложение…');
+        clearAdvance();
+        advanceTimer.current = setTimeout(() => {
+          if (!mounted.current) return;
+          advanceTimer.current = null;
+          setSentenceIndex((i) => i + 1);
+        }, NEXT_DELAY_MS);
+      }
     } catch (e) {
       if (!mounted.current) return;
       const detail = e instanceof Error ? e.message : String(e);
@@ -279,6 +307,7 @@ export function PronunciationCheck({
   };
 
   const start = async () => {
+    clearAdvance();
     setError(null);
     setResult(null);
     setLevel(0);
@@ -332,10 +361,6 @@ export function PronunciationCheck({
       : mode === 'audio'
         ? `${word}${translation ? ` — ${translation}` : ''}`
         : (translation || 'перевода нет');
-  const canSwitchSentence =
-    (mode === 'reading' && readings.length > 1) ||
-    (mode === 'translation' && pairs.length > 1);
-
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Проверка произношения</Text>
