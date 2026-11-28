@@ -8,12 +8,17 @@ import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import type { RootStack, RootTabs } from './src/navigation/types';
 import { GrammarLessonScreen } from './src/screens/GrammarLessonScreen';
+import { GrammarScreen } from './src/screens/GrammarScreen';
 import { LearnScreen } from './src/screens/LearnScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { PlaceholderScreen } from './src/screens/PlaceholderScreen';
+import { PlanScreen } from './src/screens/PlanScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { ScannerScreen } from './src/screens/ScannerScreen';
+import { TaskDetailScreen } from './src/screens/TaskDetailScreen';
+import { TaskEditorScreen } from './src/screens/TaskEditorScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
+import { WarehouseScreen } from './src/screens/WarehouseScreen';
 import { colors } from './src/theme';
 
 const Tab = createBottomTabNavigator<RootTabs>();
@@ -48,22 +53,7 @@ function MainTabs() {
           />
         )}
       </Tab.Screen>
-      <Tab.Screen
-        name="Plan"
-        options={{ title: 'План', tabBarIcon: () => <TabIcon glyph="📅" /> }}
-      >
-        {() => (
-          <PlaceholderScreen
-            title="Мой план"
-            lead="Свои задания и дедлайны преподавателя в одном списке."
-            items={[
-              'конструктор заданий без класса',
-              'назначение заданий ученикам класса',
-              'напоминания о сроках в мессенджере',
-            ]}
-          />
-        )}
-      </Tab.Screen>
+      <Tab.Screen name="Plan" component={PlanScreen} options={{ title: 'План', tabBarIcon: () => <TabIcon glyph="📅" /> }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Профиль', tabBarIcon: () => <TabIcon glyph="👤" /> }} />
     </Tab.Navigator>
   );
@@ -94,7 +84,11 @@ function Root() {
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
       <Stack.Screen name="Scanner" component={ScannerScreen} options={{ title: 'Сканер' }} />
+      <Stack.Screen name="Warehouse" component={WarehouseScreen} options={{ title: 'Склад' }} />
+      <Stack.Screen name="Grammar" component={GrammarScreen} options={{ title: 'Грамматика' }} />
       <Stack.Screen name="GrammarLesson" component={GrammarLessonScreen} options={{ title: 'Урок Мёрфи' }} />
+      <Stack.Screen name="TaskDetail" component={TaskDetailScreen} options={{ title: 'Задание' }} />
+      <Stack.Screen name="TaskEditor" component={TaskEditorScreen} options={{ title: 'Конструктор заданий' }} />
     </Stack.Navigator>
   );
 }

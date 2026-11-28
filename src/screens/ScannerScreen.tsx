@@ -1,7 +1,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Speech from 'expo-speech';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -19,6 +19,7 @@ import {
   sendWordToReview,
   type WordDetail,
 } from '../api/client';
+import { PronunciationCheck } from '../components/PronunciationCheck';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
@@ -28,17 +29,19 @@ type Props = NativeStackScreenProps<RootStack, 'Scanner'>;
  * Мобильный сканер: одно слово — одна карточка.
  * Десктоп показывает три колонки (слово / анализ произношения / данные объекта)
  * плюс канал связи с практикой предложений. Здесь всё то же, но по смыслу:
- * слово с транскрипцией, перевод, определение, примеры, озвучка и два действия —
- * «знаю» и «в проверку». Микрофон и фокус-режим остаются в миссиях.
+ * слово с транскрипцией, перевод, определение, примеры, озвучка, проверка речи
+ * (слово или предложение с ним) и два действия — «знаю» и «в проверку».
  */
 export function ScannerScreen({ route }: Props) {
   const initial = route.params?.word ?? '';
+  const taskId = route.params?.taskId ?? null;
   const [query, setQuery] = useState(initial);
   const [word, setWord] = useState<WordDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
-  const [showTranslations, setShowTranslations] = useState(false);
+  /** -1 — перевод слова, i — перевод i-го предложения; null — подсказка скрыта. */
+  const [hintIndex, setHintIndex] = useState<number | null>(null);
 
   const search = useCallback(async (text: string) => {
     const needle = text.trim();
@@ -49,7 +52,7 @@ export function ScannerScreen({ route }: Props) {
     setLoading(true);
     setError(null);
     setStatus('');
-    setShowTranslations(false);
+    setHintIndex(null);
     try {
       const found = await lookupWord(needle);
       setWord(found);
@@ -101,6 +104,13 @@ export function ScannerScreen({ route }: Props) {
 
   const pronunciation = word?.respelling || word?.ipa || '';
   const notes = (word?.notes ?? []).filter(Boolean);
+  const practiceSentences = useMemo(
+    () => [
+      ...(word?.sentences ?? []).filter((s) => s.en).map((s) => ({ en: s.en, ru: s.ru || '' })),
+      ...(word?.example ? [{ en: word.example, ru: word.example_ru || '' }] : []),
+    ],
+    [word],
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -109,6 +119,11 @@ export function ScannerScreen({ route }: Props) {
         <Text style={styles.lead}>
           Найдите слово — и сразу увидите произношение, перевод и живые примеры.
         </Text>
+        {taskId ? (
+          <Text style={styles.status}>
+            Задание #{taskId} · повторения засчитываются при оценке ≥ 80%
+          </Text>
+        ) : null}
 
         <View style={styles.searchRow}>
           <TextInput
@@ -145,8 +160,19 @@ export function ScannerScreen({ route }: Props) {
               <Text style={styles.word}>{word.word}</Text>
               {pronunciation ? <Text style={styles.ipa}>[ {pronunciation} ]</Text> : null}
 
-              <Text style={styles.label}>ПЕРЕВОД</Text>
-              <Text style={styles.translation}>{word.my_tr || word.translation || 'перевода нет'}</Text>
+              <Text style={styles.label}>ПЕРЕВОД · ПОДСКАЗКА ПО УДЕРЖАНИЮ</Text>
+              <Pressable
+                style={styles.hintButton}
+                onPressIn={() => setHintIndex(-1)}
+                onPressOut={() => setHintIndex(null)}
+                onTouchCancel={() => setHintIndex(null)}
+              >
+                <Text style={styles.translation}>
+                  {hintIndex === -1
+                    ? (word.my_tr || word.translation || 'перевода нет')
+                    : '💡 Нажмите и удерживайте, чтобы увидеть перевод'}
+                </Text>
+              </Pressable>
 
               {word.definition ? (
                 <>
@@ -159,7 +185,9 @@ export function ScannerScreen({ route }: Props) {
                 <>
                   <Text style={styles.label}>ПРИМЕР</Text>
                   <Text style={styles.example}>“{word.example}”</Text>
-                  {word.example_ru ? <Text style={styles.muted}>{word.example_ru}</Text> : null}
+                  {word.example_ru && hintIndex === -1 ? (
+                    <Text style={styles.muted}>{word.example_ru}</Text>
+                  ) : null}
                 </>
               ) : null}
 
@@ -197,20 +225,33 @@ export function ScannerScreen({ route }: Props) {
               </View>
             </View>
 
+            <PronunciationCheck
+              word={word.word}
+              wordId={word.id}
+              translation={word.my_tr || word.translation || ''}
+              sentences={practiceSentences}
+              taskId={taskId}
+              practiceWordId={taskId ? word.id : null}
+            />
+
             {word.sentences.length ? (
               <View style={styles.card}>
                 <Text style={styles.sectionTitle}>Предложения со словом</Text>
-                <Pressable onPress={() => setShowTranslations((v) => !v)}>
-                  <Text style={styles.link}>
-                    {showTranslations ? 'Скрыть перевод' : 'Показать перевод'}
-                  </Text>
-                </Pressable>
+                <Text style={styles.hint}>Перевод появляется, только пока вы удерживаете кнопку.</Text>
                 {word.sentences.slice(0, 5).map((sentence, i) => (
                   <View key={i} style={styles.sentence}>
                     <Text style={styles.sentenceEn}>{sentence.en}</Text>
-                    {showTranslations && sentence.ru ? (
-                      <Text style={styles.muted}>{sentence.ru}</Text>
-                    ) : null}
+                    <Pressable
+                      onPressIn={() => setHintIndex(i)}
+                      onPressOut={() => setHintIndex(null)}
+                      onTouchCancel={() => setHintIndex(null)}
+                    >
+                      <Text style={styles.link}>
+                        {hintIndex === i
+                          ? (sentence.ru || 'перевода нет')
+                          : '💡 Удерживайте: перевод'}
+                      </Text>
+                    </Pressable>
                     <Pressable onPress={() => say(sentence.en)}>
                       <Text style={styles.link}>🔊 Прослушать</Text>
                     </Pressable>
@@ -280,6 +321,8 @@ const styles = StyleSheet.create({
     marginTop: gap.medium,
   },
   translation: { color: colors.text, fontSize: font.heading, lineHeight: 28, marginTop: 4 },
+  hintButton: { paddingVertical: 6 },
+  hint: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
   body: { color: colors.text, fontSize: font.body, lineHeight: 24, marginTop: 6 },
   example: { color: colors.text, fontSize: font.body, fontStyle: 'italic', lineHeight: 24, marginTop: 6 },
   muted: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: 4 },

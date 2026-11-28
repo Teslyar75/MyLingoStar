@@ -16,6 +16,9 @@ export function ProfileScreen() {
           <Text style={styles.label}>АККАУНТ STAR TYPING</Text>
           <Text style={styles.name}>{pilot?.display_name || pilot?.callsign || '—'}</Text>
           <Text style={styles.callsign}>@{pilot?.callsign || '—'}</Text>
+          {pilot?.is_developer ? (
+            <Text style={styles.dev}>РЕЖИМ РАЗРАБОТЧИКА · все разделы открыты</Text>
+          ) : null}
           <View style={styles.xp}>
             <Text style={styles.xpValue}>{pilot?.xp ?? 0}</Text>
             <Text style={styles.xpLabel}>XP в общей системе</Text>
@@ -48,6 +51,7 @@ const styles = StyleSheet.create({
   label: { color: colors.accent, fontSize: font.caption, letterSpacing: 2 },
   name: { color: colors.text, fontSize: font.heading, fontWeight: '700', marginTop: gap.small },
   callsign: { color: colors.muted, fontSize: font.body, marginTop: 4 },
+  dev: { color: colors.warning, fontSize: font.caption, fontWeight: '700', marginTop: 8 },
   xp: { flexDirection: 'row', alignItems: 'baseline', gap: gap.small, marginTop: gap.large },
   xpValue: { color: colors.text, fontSize: 34, fontWeight: '700' },
   xpLabel: { color: colors.muted, fontSize: font.caption },

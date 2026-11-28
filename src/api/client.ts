@@ -34,6 +34,8 @@ export type Pilot = {
   accent?: string;
   avatar_data?: string;
   is_guest?: boolean;
+  /** Решение сервера: разработчику открыты все разделы сразу. */
+  is_developer?: boolean;
 };
 
 export type AuthResponse = Pilot & { token: string };
@@ -70,6 +72,10 @@ export type EnglishSet = {
   name?: string;
   total: number;
   known: number;
+  /** Замок и подсказку присылает сервер: разработчику всё открыто. */
+  cefr?: string;
+  unlocked?: boolean;
+  hint?: string;
 };
 
 export type ReviewRow = {
@@ -107,6 +113,8 @@ export type CefrLevelRow = {
   title?: string;
   total: number;
   known: number;
+  pct?: number;
+  prev?: string | null;
   unlocked: boolean;
   hint?: string;
 };
@@ -115,6 +123,7 @@ export type CefrLevelDetail = {
   level: string;
   title: string;
   unlocked: boolean;
+  developer?: boolean;
   hint?: string;
   total: number;
   known: number;
@@ -270,7 +279,7 @@ export const sendWordToReview = (wordId: number) =>
 
 /** Наборы A1–C2 и уроки Мёрфи — из общего бэкенда, без локальных копий. */
 export const englishCefrLevels = () =>
-  apiGet<{ total: number; known: number; levels: CefrLevelRow[]; ready?: boolean }>(
+  apiGet<{ total: number; known: number; levels: CefrLevelRow[]; ready?: boolean; developer?: boolean }>(
     '/api/english/cefr/levels',
   );
 export const englishCefrLevel = (level: string, page = 0, pageSize = 24) =>
@@ -281,3 +290,232 @@ export const grammarIndex = () =>
   apiGet<{ total: number; levels: string[]; lessons: GrammarLessonRow[] }>('/api/english/grammar/index');
 export const grammarLesson = (id: string) =>
   apiGet<GrammarLesson>(`/api/english/grammar/lessons/${encodeURIComponent(id)}`);
+
+/** Серверное распознавание речи: тот же Vosk и та же оценка, что в десктопе. */
+export type AsrStatus = {
+  ok: boolean;
+  reason?: string | null;
+  model?: string | null;
+};
+
+export type AsrResult = {
+  ok?: boolean;
+  engine?: string;
+  mode?: 'word' | 'sentence';
+  passed?: boolean;
+  need?: number;
+  transcript: string;
+  alternatives: string[];
+  score: number;
+  marks: Array<{ word: string; ok: boolean }>;
+  error?: string | null;
+  verdict?: string;
+  color?: string;
+  xp?: number;
+};
+
+export const asrStatus = () => apiGet<AsrStatus>('/api/english/asr/status');
+
+export type AsrUpload = Blob | { uri: string; name: string; type: string };
+
+export async function asrCheck(opts: {
+  file: AsrUpload;
+  mode: 'word' | 'sentence';
+  expected: string;
+  targetWord?: string;
+  wordId?: number;
+  soundsLike?: string[];
+}): Promise<AsrResult> {
+  const token = await getToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const form = new FormData();
+  // На телефоне React Native ждёт объект {uri, name, type}; в браузере — Blob.
+  if (typeof Blob !== 'undefined' && opts.file instanceof Blob) {
+    form.append('audio', opts.file, 'utterance.webm');
+  } else {
+    form.append('audio', opts.file as Blob);
+  }
+  form.append('expected', opts.expected);
+  form.append('target_word', opts.targetWord ?? '');
+  form.append('mode', opts.mode);
+  form.append('word_id', String(opts.wordId ?? 0));
+  form.append('sounds_like', (opts.soundsLike ?? []).join(','));
+
+  const response = await fetch(`${API_URL}/api/english/asr`, {
+    method: 'POST',
+    headers,
+    body: form,
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    let detail: unknown = text;
+    try { detail = JSON.parse(text); } catch { /* raw text */ }
+    throw errorFromDetail(detail, response.status);
+  }
+  return (await response.json()) as AsrResult;
+}
+
+/** Экипаж — чтобы преподаватель мог выбрать ученика для задания. */
+export type RosterRow = {
+  id: number;
+  callsign: string;
+  display_name: string;
+  xp?: number;
+  rank?: string;
+};
+
+export const pilotRoster = () => apiGet<RosterRow[]>('/api/pilots/roster');
+
+/** Слова набора — конструктор заданий берёт их из общего словаря, без копий. */
+export type SetWordRow = {
+  id: number;
+  word: string;
+  translation?: string;
+  ru?: string;
+  ipa?: string;
+  rank?: number;
+  known?: boolean;
+};
+
+export const setWords = (
+  setId: string,
+  opts: { q?: string; offset?: number; limit?: number } = {},
+) => {
+  const q = encodeURIComponent(opts.q ?? '');
+  const offset = opts.offset ?? 0;
+  const limit = opts.limit ?? 24;
+  return apiGet<{
+    set_id: string;
+    total: number;
+    offset: number;
+    items: SetWordRow[];
+    cefr?: string;
+    unlocked?: boolean;
+    hint?: string;
+  }>(
+    `/api/english/set/${encodeURIComponent(setId)}?q=${q}&offset=${offset}&limit=${limit}`,
+  );
+};
+
+/** Склад: те же отсеки и качество, что в десктопе, но одним списком. */
+export type WarehouseCard = {
+  id: number;
+  word: string;
+  translation?: string;
+  wh_state?: string;
+  wh_stars?: number;
+  wh_avg?: number;
+  q_filled?: number;
+  q_goal?: number;
+  q_hint?: string;
+  left_today?: number;
+  n_sents?: number;
+  difficulty_n?: number;
+  sentences?: Array<{ en: string; ru?: string }>;
+};
+
+export type WarehouseBundle = {
+  cards: WarehouseCard[];
+  counts: { shelf: number; away: number; done: number; today: number };
+  cap: number;
+};
+
+export const warehouseCards = (state: 'shelf' | 'away' | 'done' | 'today') =>
+  apiGet<WarehouseBundle>(`/api/english/warehouse/cards?state=${state}`);
+
+export const setWarehouseQualityGoal = (wordId: number, goal: number) =>
+  apiPost<{ ok: boolean; goal: number; filled: number; hint: string; complete: boolean }>(
+    '/api/english/warehouse/quality/goal',
+    { word_id: wordId, goal },
+  );
+
+/** Слот качества: A слово, B чтение, C перевод, D аудио (как на десктопе). */
+export const warehouseQuality = (opts: {
+  wordId: number;
+  group: 'A' | 'B' | 'C' | 'D';
+  score: number;
+  si?: number;
+}) =>
+  apiPost<{
+    ok: boolean;
+    result: string;
+    key?: string | null;
+    need?: number | null;
+    filled: number;
+    goal: number;
+    hint: string;
+    complete: boolean;
+    stars: number;
+    avg: number;
+    state: string;
+  }>('/api/english/warehouse/quality', {
+    word_id: opts.wordId,
+    group: opts.group,
+    score: opts.score,
+    si: opts.si ?? 0,
+  });
+
+/** Одна корзина заданий: себе и ученикам — одни и те же поля. */
+export type PracticeWord = {
+  word_id: number;
+  word: string;
+  good: number;
+  attempts: number;
+  done: boolean;
+};
+
+export type PracticeTask = {
+  id: number;
+  title: string;
+  note: string;
+  set_id: string;
+  goal: number;
+  deadline: string;
+  role: 'own' | 'created' | 'assigned';
+  pilot_id: number;
+  creator_id: number;
+  created_at?: string;
+  words: PracticeWord[];
+  total_words: number;
+  done_words: number;
+  good_total: number;
+  need_total: number;
+  complete: boolean;
+  pct: number;
+};
+
+export type PracticeTaskInput = {
+  title: string;
+  note?: string;
+  pilot_id?: number;
+  set_id?: string;
+  word_ids: number[];
+  goal: number;
+  deadline?: string;
+};
+
+export const practiceTasks = () =>
+  apiGet<{ tasks: PracticeTask[] }>('/api/english/practice/tasks');
+export const practiceTask = (id: number) =>
+  apiGet<PracticeTask>(`/api/english/practice/tasks/${id}`);
+export const createPracticeTask = (body: PracticeTaskInput) =>
+  apiPost<PracticeTask>('/api/english/practice/tasks', body);
+export const updatePracticeTask = (id: number, body: PracticeTaskInput) =>
+  apiRequest<PracticeTask>(`/api/english/practice/tasks/${id}`, { method: 'PUT', body });
+export const deletePracticeTask = (id: number) =>
+  apiRequest<{ ok: boolean }>(`/api/english/practice/tasks/${id}`, { method: 'DELETE' });
+export const practiceAttempt = (taskId: number, wordId: number, score: number) =>
+  apiPost<{
+    ok: boolean;
+    counted: boolean;
+    need: number;
+    goal: number;
+    word_id: number;
+    good: number;
+    attempts: number;
+    done: boolean;
+    complete: boolean;
+    task: { id: number; done_words: number; total_words: number; pct: number };
+  }>(`/api/english/practice/tasks/${taskId}/attempt`, { word_id: wordId, score });

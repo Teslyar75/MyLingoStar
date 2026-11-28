@@ -16,11 +16,9 @@ import {
   englishCefrLevel,
   englishCefrLevels,
   englishSets,
-  grammarIndex,
   type CefrLevelDetail,
   type CefrLevelRow,
   type EnglishSet,
-  type GrammarLessonRow,
 } from '../api/client';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
@@ -38,10 +36,6 @@ export function LearnScreen() {
   const [levelDetail, setLevelDetail] = useState<CefrLevelDetail | null>(null);
   const [page, setPage] = useState(0);
 
-  const [grammar, setGrammar] = useState<GrammarLessonRow[]>([]);
-  const [grammarLevel, setGrammarLevel] = useState('A1');
-  const [grammarLimit, setGrammarLimit] = useState(12);
-
   useFocusEffect(
     useCallback(() => {
       let alive = true;
@@ -51,9 +45,6 @@ export function LearnScreen() {
       void englishCefrLevels()
         .then((data) => { if (alive) setLevels(data.levels ?? []); })
         .catch(() => { if (alive) setLevels([]); });
-      void grammarIndex()
-        .then((data) => { if (alive) setGrammar(data.lessons ?? []); })
-        .catch(() => { if (alive) setGrammar([]); });
       return () => { alive = false; };
     }, []),
   );
@@ -67,16 +58,11 @@ export function LearnScreen() {
       .catch(() => setLevelDetail(null));
   }, [openLevel, page]);
 
-  const grammarLevels = Array.from(new Set(grammar.map((lesson) => lesson.level).filter(Boolean)));
-  const visibleGrammar = grammar
-    .filter((lesson) => !grammarLevel || lesson.level === grammarLevel)
-    .slice(0, grammarLimit);
-
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Учить</Text>
-        <Text style={styles.lead}>Уровни, уроки и готовые наборы — из общего аккаунта.</Text>
+        <Text style={styles.lead}>Слова, уровни и наборы — из общего аккаунта. Грамматика — отдельно.</Text>
 
         <Pressable
           style={styles.searchBar}
@@ -86,10 +72,32 @@ export function LearnScreen() {
           <Text style={styles.searchPlaceholder}>Найти слово и разобрать его</Text>
         </Pressable>
 
+        <Pressable style={styles.sectionLink} onPress={() => navigation.navigate('Warehouse')}>
+          <View style={styles.sectionLinkHead}>
+            <Text style={styles.sectionLinkTitle}>Склад слов</Text>
+            <Text style={styles.sectionLinkArrow}>→</Text>
+          </View>
+          <Text style={styles.hint}>
+            Качественные повторения, цель 5/10/15/20 и подсказка по удержанию.
+          </Text>
+        </Pressable>
+
+        <Pressable style={styles.sectionLink} onPress={() => navigation.navigate('Grammar')}>
+          <View style={styles.sectionLinkHead}>
+            <Text style={styles.sectionLinkTitle}>Грамматика Мёрфи</Text>
+            <Text style={styles.sectionLinkArrow}>→</Text>
+          </View>
+          <Text style={styles.hint}>251 урок с теорией, таблицами и упражнениями — в своём разделе.</Text>
+        </Pressable>
+
         {error && <Text style={styles.error}>{error}</Text>}
 
         <Text style={styles.sectionTitle}>Уровни A1 — C2</Text>
-        <Text style={styles.hint}>{levels.length ? `${levels.length} уровней, слова грузятся порциями` : 'Загружаем уровни…'}</Text>
+        <Text style={styles.hint}>
+          {levels.length
+            ? `${levels.length} уровней · каждый следующий открывается на 80% предыдущего`
+            : 'Загружаем уровни…'}
+        </Text>
         <View style={styles.chips}>
           {levels.map((level) => (
             <Pressable
@@ -98,7 +106,7 @@ export function LearnScreen() {
               onPress={() => openCefr(level.id)}
             >
               <Text style={[styles.chipText, openLevel === level.id && styles.chipTextActive]}>
-                {level.id}
+                {level.unlocked ? level.id : `🔒 ${level.id}`}
               </Text>
             </Pressable>
           ))}
@@ -138,55 +146,23 @@ export function LearnScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.sectionTitle}>Грамматика Мёрфи</Text>
-        <Text style={styles.hint}>
-          {grammar.length ? `${grammar.length} уроков с теорией и упражнениями` : 'Загружаем уроки…'}
-        </Text>
-        <View style={styles.chips}>
-          {grammarLevels.map((level) => (
-            <Pressable
-              key={level}
-              style={[styles.chip, grammarLevel === level && styles.chipActive]}
-              onPress={() => { setGrammarLevel(level); setGrammarLimit(12); }}
-            >
-              <Text style={[styles.chipText, grammarLevel === level && styles.chipTextActive]}>
-                {level}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        {visibleGrammar.map((lesson) => (
-          <Pressable
-            key={lesson.id}
-            style={styles.card}
-            onPress={() => navigation.navigate('GrammarLesson', { id: lesson.id, title: lesson.title })}
-          >
-            <View style={styles.lessonHead}>
-              <Text style={styles.lessonNumber}>{String(lesson.n).padStart(3, '0')}</Text>
-              <Text style={styles.cardTitle}>{lesson.title}</Text>
-            </View>
-            {lesson.summary ? <Text style={styles.muted}>{lesson.summary}</Text> : null}
-            <Text style={styles.lessonMeta}>
-              {lesson.theory_count} блока теории · {lesson.exercise_count} упражнений
-            </Text>
-          </Pressable>
-        ))}
-        {grammar.filter((lesson) => lesson.level === grammarLevel).length > grammarLimit ? (
-          <Pressable style={styles.moreButton} onPress={() => setGrammarLimit((n) => n + 12)}>
-            <Text style={styles.moreText}>Показать ещё уроки →</Text>
-          </Pressable>
-        ) : null}
-
         <Text style={styles.sectionTitle}>Частотные наборы</Text>
         {sets.map((set) => {
           const total = Math.max(1, set.total || 1);
           const percent = Math.min(100, Math.round((set.known / total) * 100));
+          const locked = set.unlocked === false;
           return (
             <View key={set.id} style={styles.card}>
-              <Text style={styles.cardTitle}>{set.title || set.name || set.id}</Text>
+              <View style={styles.cardHead}>
+                <Text style={styles.cardTitle}>
+                  {locked ? '🔒 ' : ''}{set.title || set.name || set.id}
+                </Text>
+                {set.cefr ? <Text style={styles.level}>{set.cefr}</Text> : null}
+              </View>
               <Text style={styles.muted}>{set.known} / {set.total} выучено</Text>
+              {locked && set.hint ? <Text style={styles.lockHint}>{set.hint}</Text> : null}
               <View style={styles.track}>
-                <View style={[styles.fill, { width: `${percent}%` }]} />
+                <View style={[styles.fill, locked && styles.fillLocked, { width: `${percent}%` }]} />
               </View>
             </View>
           );
@@ -215,6 +191,16 @@ const styles = StyleSheet.create({
   },
   searchIcon: { fontSize: 20 },
   searchPlaceholder: { color: colors.muted, fontSize: font.body },
+  sectionLink: {
+    backgroundColor: colors.cardAlt,
+    borderColor: colors.line,
+    borderRadius: 16,
+    marginBottom: gap.large,
+    padding: gap.medium,
+  },
+  sectionLinkHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: gap.small },
+  sectionLinkTitle: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
+  sectionLinkArrow: { color: colors.accent, fontSize: font.heading, fontWeight: '700' },
   sectionTitle: { color: colors.text, fontSize: font.heading, fontWeight: '700', marginBottom: 6, marginTop: gap.large },
   hint: { color: colors.muted, fontSize: font.caption, marginBottom: gap.small },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginBottom: gap.medium },
@@ -236,7 +222,10 @@ const styles = StyleSheet.create({
     marginBottom: gap.medium,
     padding: gap.medium,
   },
-  cardTitle: { color: colors.text, fontSize: font.body, fontWeight: '600', lineHeight: 24 },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: gap.small },
+  cardTitle: { color: colors.text, fontSize: font.body, fontWeight: '600', lineHeight: 24, flexShrink: 1 },
+  level: { color: colors.accent, fontSize: font.caption, fontWeight: '700' },
+  lockHint: { color: colors.warning, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
   wordRow: {
     borderTopColor: colors.line,
@@ -270,4 +259,5 @@ const styles = StyleSheet.create({
   moreText: { color: colors.text, fontSize: font.caption, fontWeight: '600' },
   track: { backgroundColor: colors.bg, borderRadius: 8, height: 8, marginTop: gap.medium, overflow: 'hidden' },
   fill: { backgroundColor: colors.accent, height: 8, borderRadius: 8 },
+  fillLocked: { backgroundColor: colors.muted },
 });
