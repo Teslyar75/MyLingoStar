@@ -161,18 +161,23 @@ export function ScannerScreen({ route }: Props) {
               {pronunciation ? <Text style={styles.ipa}>[ {pronunciation} ]</Text> : null}
 
               <Text style={styles.label}>ПЕРЕВОД · ПОДСКАЗКА ПО УДЕРЖАНИЮ</Text>
-              <Pressable
-                style={styles.hintButton}
-                onPressIn={() => setHintIndex(-1)}
-                onPressOut={() => setHintIndex(null)}
-                onTouchCancel={() => setHintIndex(null)}
-              >
+              <View style={styles.revealRow}>
+                <Pressable
+                  style={[styles.revealButton, hintIndex === -1 && styles.revealButtonActive]}
+                  onPressIn={() => setHintIndex(-1)}
+                  onPressOut={() => setHintIndex(null)}
+                  onTouchCancel={() => setHintIndex(null)}
+                >
+                  <Text style={[styles.revealButtonText, hintIndex === -1 && styles.revealButtonTextActive]}>
+                    💡 ПЕРЕВОД
+                  </Text>
+                </Pressable>
                 <Text style={styles.translation}>
                   {hintIndex === -1
                     ? (word.my_tr || word.translation || 'перевода нет')
-                    : '💡 Нажмите и удерживайте, чтобы увидеть перевод'}
+                    : 'Удерживайте кнопку слева, чтобы увидеть перевод'}
                 </Text>
-              </Pressable>
+              </View>
 
               {word.definition ? (
                 <>
@@ -240,18 +245,24 @@ export function ScannerScreen({ route }: Props) {
                 <Text style={styles.hint}>Перевод появляется, только пока вы удерживаете кнопку.</Text>
                 {word.sentences.slice(0, 5).map((sentence, i) => (
                   <View key={i} style={styles.sentence}>
-                    <Text style={styles.sentenceEn}>{sentence.en}</Text>
-                    <Pressable
-                      onPressIn={() => setHintIndex(i)}
-                      onPressOut={() => setHintIndex(null)}
-                      onTouchCancel={() => setHintIndex(null)}
-                    >
-                      <Text style={styles.link}>
-                        {hintIndex === i
-                          ? (sentence.ru || 'перевода нет')
-                          : '💡 Удерживайте: перевод'}
-                      </Text>
-                    </Pressable>
+                    <View style={styles.revealRow}>
+                      <Pressable
+                        style={[styles.revealButton, hintIndex === i && styles.revealButtonActive]}
+                        onPressIn={() => setHintIndex(i)}
+                        onPressOut={() => setHintIndex(null)}
+                        onTouchCancel={() => setHintIndex(null)}
+                      >
+                        <Text style={[styles.revealButtonText, hintIndex === i && styles.revealButtonTextActive]}>
+                          💡 ПЕРЕВОД
+                        </Text>
+                      </Pressable>
+                      <View style={styles.sentenceText}>
+                        <Text style={styles.sentenceEn}>{sentence.en}</Text>
+                        {hintIndex === i && sentence.ru ? (
+                          <Text style={styles.revealText}>{sentence.ru}</Text>
+                        ) : null}
+                      </View>
+                    </View>
                     <Pressable onPress={() => say(sentence.en)}>
                       <Text style={styles.link}>🔊 Прослушать</Text>
                     </Pressable>
@@ -320,8 +331,22 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginTop: gap.medium,
   },
-  translation: { color: colors.text, fontSize: font.heading, lineHeight: 28, marginTop: 4 },
-  hintButton: { paddingVertical: 6 },
+  translation: { color: colors.text, fontSize: font.heading, lineHeight: 28, flexShrink: 1 },
+  revealRow: { flexDirection: 'row', alignItems: 'flex-start', gap: gap.small, marginTop: 6 },
+  revealButton: {
+    backgroundColor: colors.cardAlt,
+    borderColor: colors.line,
+    borderRadius: 10,
+    borderWidth: 1,
+    minWidth: 92,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  revealButtonActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  revealButtonText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
+  revealButtonTextActive: { color: colors.bg },
+  revealText: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   hint: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
   body: { color: colors.text, fontSize: font.body, lineHeight: 24, marginTop: 6 },
   example: { color: colors.text, fontSize: font.body, fontStyle: 'italic', lineHeight: 24, marginTop: 6 },
@@ -350,5 +375,6 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.text, fontSize: font.heading, fontWeight: '600' },
   link: { color: colors.accent, fontSize: font.caption, marginTop: 8 },
   sentence: { borderTopColor: colors.line, borderTopWidth: 1, marginTop: gap.medium, paddingTop: gap.medium },
+  sentenceText: { flexShrink: 1 },
   sentenceEn: { color: colors.text, fontSize: font.body, lineHeight: 24 },
 });

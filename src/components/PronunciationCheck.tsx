@@ -34,6 +34,8 @@ type Props = {
   taskId?: number | null;
   /** Слово задания, если в сканере открыта другая карточка. */
   practiceWordId?: number | null;
+  /** Склад начинает сразу с русского предложения и перевода по памяти. */
+  initialMode?: Mode;
 };
 
 const MODES: Array<{ id: Mode; label: string }> = [
@@ -51,8 +53,9 @@ export function PronunciationCheck({
   sentences,
   taskId,
   practiceWordId,
+  initialMode = 'word',
 }: Props) {
-  const [mode, setMode] = useState<Mode>('word');
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [sentenceIndex, setSentenceIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('idle');
   const [level, setLevel] = useState(0);
@@ -350,21 +353,25 @@ export function PronunciationCheck({
         ))}
       </View>
 
-      <Text style={styles.promptLabel}>
-        {mode === 'translation' ? 'ПЕРЕВЕДИТЕ НА АНГЛИЙСКИЙ' : 'ПРОИЗНЕСИТЕ'}
-      </Text>
-      <Text style={styles.expected}>{prompt}</Text>
-
-      <Pressable
-        style={styles.hintButton}
-        onPressIn={() => setHint(true)}
-        onPressOut={() => setHint(false)}
-        onTouchCancel={() => setHint(false)}
-      >
-        <Text style={styles.hintText}>
-          {hint ? reveal : '💡 Удерживайте, чтобы увидеть подсказку'}
-        </Text>
-      </Pressable>
+      <View style={styles.promptRow}>
+        <Pressable
+          style={[styles.revealButton, hint && styles.revealButtonActive]}
+          onPressIn={() => setHint(true)}
+          onPressOut={() => setHint(false)}
+          onTouchCancel={() => setHint(false)}
+        >
+          <Text style={[styles.revealButtonText, hint && styles.revealButtonTextActive]}>
+            💡 ПЕРЕВОД
+          </Text>
+        </Pressable>
+        <View style={styles.promptText}>
+          <Text style={styles.promptLabel}>
+            {mode === 'translation' ? 'ПЕРЕВЕДИТЕ НА АНГЛИЙСКИЙ' : 'ПРОИЗНЕСИТЕ'}
+          </Text>
+          <Text style={styles.expected}>{prompt}</Text>
+          {hint ? <Text style={styles.revealText}>{reveal}</Text> : null}
+        </View>
+      </View>
 
       <View style={styles.links}>
         {mode !== 'translation' ? (
@@ -430,10 +437,24 @@ const styles = StyleSheet.create({
   modeActive: { backgroundColor: colors.accent },
   modeText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
   modeTextActive: { color: colors.bg },
-  promptLabel: { color: colors.muted, fontSize: font.caption, fontWeight: '700', letterSpacing: 1, marginTop: gap.medium },
+  promptRow: { flexDirection: 'row', alignItems: 'flex-start', gap: gap.medium, marginTop: gap.medium },
+  revealButton: {
+    backgroundColor: colors.cardAlt,
+    borderColor: colors.line,
+    borderRadius: 10,
+    borderWidth: 1,
+    minWidth: 96,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  revealButtonActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  revealButtonText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
+  revealButtonTextActive: { color: colors.bg },
+  promptText: { flexShrink: 1 },
+  promptLabel: { color: colors.muted, fontSize: font.caption, fontWeight: '700', letterSpacing: 1 },
   expected: { color: colors.text, fontSize: font.heading, lineHeight: 30, marginTop: 4 },
-  hintButton: { borderRadius: 10, marginTop: gap.small, paddingVertical: 8 },
-  hintText: { color: colors.accent, fontSize: font.caption, lineHeight: 20 },
+  revealText: { color: colors.accent, fontSize: font.body, lineHeight: 24, marginTop: 4 },
   links: { flexDirection: 'row', gap: gap.medium, marginTop: gap.small },
   link: { color: colors.accent, fontSize: font.caption },
   mic: {

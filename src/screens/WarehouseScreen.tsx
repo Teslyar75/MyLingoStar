@@ -17,6 +17,7 @@ import {
   type WarehouseBundle,
   type WarehouseCard,
 } from '../api/client';
+import { PronunciationCheck } from '../components/PronunciationCheck';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
@@ -39,6 +40,7 @@ export function WarehouseScreen() {
   const [error, setError] = useState<string | null>(null);
   const [hintFor, setHintFor] = useState<number | null>(null);
   const [goalFor, setGoalFor] = useState<number | null>(null);
+  const [checkFor, setCheckFor] = useState<number | null>(null);
 
   const load = useCallback(() => {
     let alive = true;
@@ -120,16 +122,23 @@ export function WarehouseScreen() {
                 <Text style={styles.arrow}>→</Text>
               </Pressable>
 
-              <Pressable
-                style={styles.hintButton}
-                onPressIn={() => setHintFor(card.id)}
-                onPressOut={() => setHintFor(null)}
-                onTouchCancel={() => setHintFor(null)}
-              >
+              <View style={styles.revealRow}>
+                <Pressable
+                  style={[styles.revealButton, hintFor === card.id && styles.revealButtonActive]}
+                  onPressIn={() => setHintFor(card.id)}
+                  onPressOut={() => setHintFor(null)}
+                  onTouchCancel={() => setHintFor(null)}
+                >
+                  <Text style={[styles.revealButtonText, hintFor === card.id && styles.revealButtonTextActive]}>
+                    💡 ПЕРЕВОД
+                  </Text>
+                </Pressable>
                 <Text style={styles.hintText}>
-                  {hintFor === card.id ? card.translation || 'перевода нет' : '💡 Удерживайте, чтобы увидеть перевод'}
+                  {hintFor === card.id
+                    ? (card.translation || 'перевода нет')
+                    : 'Удерживайте кнопку слева, чтобы увидеть перевод'}
                 </Text>
-              </Pressable>
+              </View>
 
               <Text style={styles.progressLabel}>
                 Качество: {filled} / {goal}
@@ -156,6 +165,24 @@ export function WarehouseScreen() {
                     </Pressable>
                   ))}
                 </View>
+              ) : null}
+
+              <Pressable
+                style={styles.checkToggle}
+                onPress={() => setCheckFor(checkFor === card.id ? null : card.id)}
+              >
+                <Text style={styles.link}>
+                  {checkFor === card.id ? 'СВЕРНУТЬ ПРОВЕРКУ' : 'ПРОВЕРИТЬ ПРОИЗНОШЕНИЕ →'}
+                </Text>
+              </Pressable>
+              {checkFor === card.id ? (
+                <PronunciationCheck
+                  word={card.word}
+                  wordId={card.id}
+                  translation={card.translation || ''}
+                  sentences={card.sentences ?? []}
+                  initialMode="translation"
+                />
               ) : null}
             </View>
           );
@@ -206,12 +233,26 @@ const styles = StyleSheet.create({
   word: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
   stars: { color: colors.warning, fontSize: font.caption, marginTop: 2 },
   arrow: { color: colors.accent, fontSize: font.heading },
-  hintButton: { marginTop: gap.small, paddingVertical: 8 },
-  hintText: { color: colors.muted, fontSize: font.caption, lineHeight: 20 },
+  revealRow: { flexDirection: 'row', alignItems: 'flex-start', gap: gap.small, marginTop: gap.small },
+  revealButton: {
+    backgroundColor: colors.cardAlt,
+    borderColor: colors.line,
+    borderRadius: 10,
+    borderWidth: 1,
+    minWidth: 92,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  revealButtonActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  revealButtonText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
+  revealButtonTextActive: { color: colors.bg },
+  hintText: { color: colors.muted, fontSize: font.caption, lineHeight: 20, flexShrink: 1, paddingTop: 9 },
   progressLabel: { color: colors.text, fontSize: font.caption, marginTop: gap.small },
   track: { backgroundColor: colors.bg, borderRadius: 8, height: 8, marginTop: 6, overflow: 'hidden' },
   fill: { backgroundColor: colors.accent, borderRadius: 8, height: 8 },
   goalToggle: { alignSelf: 'flex-start', marginTop: gap.small },
+  checkToggle: { alignSelf: 'flex-start', marginTop: gap.medium },
   goalRow: { flexDirection: 'row', gap: gap.small, marginTop: gap.small },
   goalChip: {
     backgroundColor: colors.cardAlt,
