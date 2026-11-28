@@ -29,7 +29,7 @@
 | `GET /api/english/log?limit=…` | последние повторения |
 | `POST /api/english/review`, `/api/english/attempt` | отправка прогресса в общий аккаунт |
 | `GET /api/english/words`, `/api/english/words/{id}`, `/api/english/lookup?q=…` | словарь и карточка сканера |
-| `GET /api/english/sets` | наборы: `id`, `title`, `total`, `known`, `cefr`, `unlocked`, `hint` |
+| `GET /api/english/sets` | наборы: `id`, `title`, `total`, `known`, `pct`, `prev`, `unlocked`, `hint`; поля `cefr` нет |
 | `GET /api/english/set/{set_id}?q=&offset=&limit=` | страница слов набора; те же поля замка; **403** с `hint`, если набор закрыт |
 | `POST /api/english/known` | `word_id`, `known`, `my_tr` — «Знаю» в сканере, переход на склад |
 | `GET /api/english/cefr/counts` | счётчики по уровням |
@@ -38,7 +38,11 @@
 | `GET /api/english/grammar/index` | 251 урок, уровни, модули, title/can_do |
 | `GET /api/english/grammar/lessons/{unit_id}` | theories, tables, exercises, vocabulary; read-only из `D:\tmp\st-terra` |
 
-Лестница уровней: `A1, A2, B1.1, B1.2, B2.1, B2.2, C1, C2`. Привязка частотных наборов: `top-1000→A1`, `top-3000→A2`, `top-10000→B2.1`, `top-20000→C1`, `dev-interview→C2`. Разработчику все `unlocked=true`; остальным первые `A1`/`top-1000` открыты сразу, остальные — по цепочке 80%.
+Две независимые лестницы:
+- CEFR: `A1, A2, B1.1, B1.2, B2.1, B2.2, C1, C2` — следующий уровень требует 80% предыдущего.
+- Частотные наборы: `top-1000 → top-3000 → top-10000 → top-20000 → dev-interview` — следующий набор требует 80% **предыдущего набора**, без привязки к CEFR и без значков A1…C2 на карточках. Сервер считает процент в `_frequency_set_progress` по `CardProgress` (`known`, `bin=learned`, `interval≥21`), порог 80% берётся из `packs.UNLOCK_PCT`.
+
+Разработчику всё `unlocked=true` и `hint=""`; остальным первые `A1`/`top-1000` открыты сразу, остальные — по своей цепочке. Подсказка на закрытом наборе называет предыдущий набор и текущий процент, например «top-3000 откроется, когда пройдёшь 80% набора top-1000 (сейчас 0%)».
 
 ### Склад и качественные повторения
 
@@ -76,6 +80,21 @@
 | `POST /api/english/practice/tasks/{id}/attempt` | `{word_id, score}`; `counted=true` только при `score ≥ 80`; ведёт счётчик, **не начисляет XP** |
 
 Таблицы `PracticeTask`/`PracticeRep`. Ограничение: слово должно быть в задании; видеть задание могут автор и адресат.
+
+### Книги: загрузка и чтение (общая полка)
+
+Новых эндпоинтов нет — мобильный использует те же API, что веб-кабинет и «Свой текст» десктопа (`backend/app/api_texts.py`, `backend/app/api_library.py`).
+
+| Эндпоинт | Что даёт мобильному |
+| --- | --- |
+| `POST /api/texts/upload` | multipart: `file`, `title`, `lang`, `first`, `last`; TXT/MD/HTML/EPUB/FB2/PDF, лимит 20 МБ / 2 млн символов; возвращает `id`, `title`, `lang`, `source` |
+| `GET /api/texts/{id}/content` | оригинальный текст книги (`body`, `chars`) для ридера |
+| `GET /api/library` | полка пилота: `text_id`, `title`, `lang`, `words`, `segments`, `sentence_id`, `mode`, `progress_pct` |
+| `PUT /api/library/{id}/position` | `{sentence_id, mode}` — сохранение места чтения; ридер пишет туда номер страницы и `mode=reader` |
+| `GET /api/library/{id}/position` | восстановление позиции при открытии книги |
+| `DELETE /api/library/{id}` | убрать книгу с полки; приватный текст без других владельцев удаляется полностью |
+
+Мобильные экраны: `BooksScreen` (`expo-document-picker`, выбор языка, загрузка, полка) и `BookReaderScreen`. Ридер режет `body` на страницы по ~1200 символов с сохранением абзацев, показывает номер страницы и процент, озвучивает страницу через `expo-speech` с локалью языка, кнопки «← НАЗАД / ДАЛЬШЕ →» пишут позицию на сервер. Файлы и книги не копируются в репозиторий клиента.
 
 ## Нужно добавить для полного брифа
 
