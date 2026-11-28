@@ -8,6 +8,7 @@
  * точно так же, как веб-клиент передаёт его после cookie st_token.
  */
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 const TOKEN_KEY = 'st_token';
 const RAW_API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8000';
@@ -79,15 +80,28 @@ export type ReviewRow = {
   at: string | null;
 };
 
+// Expo SecureStore не имеет веб-реализации: для просмотра прототипа в браузере
+// используем localStorage. На устройстве токен по-прежнему идёт в keychain/Keystore.
+const webStorage = Platform.OS === 'web' ? globalThis.localStorage : undefined;
+
 export async function getToken(): Promise<string | null> {
+  if (webStorage) return webStorage.getItem(TOKEN_KEY);
   return SecureStore.getItemAsync(TOKEN_KEY);
 }
 
 export async function setToken(token: string): Promise<void> {
+  if (webStorage) {
+    webStorage.setItem(TOKEN_KEY, token);
+    return;
+  }
   await SecureStore.setItemAsync(TOKEN_KEY, token);
 }
 
 export async function clearToken(): Promise<void> {
+  if (webStorage) {
+    webStorage.removeItem(TOKEN_KEY);
+    return;
+  }
   await SecureStore.deleteItemAsync(TOKEN_KEY);
 }
 

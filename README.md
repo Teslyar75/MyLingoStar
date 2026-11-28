@@ -36,6 +36,8 @@ npm start
 
 Адрес бэкенда по умолчанию `http://10.0.2.2:8000` (Android-эмулятор). Для iOS-симулятора — `http://localhost:8000`, для телефона — IP компьютера в той же сети. Переменная `EXPO_PUBLIC_API_URL`.
 
+Для просмотра прототипа в браузере на этом стенде: `EXPO_PUBLIC_API_URL=http://localhost:8000 npx expo start --web --port 5173` — порт 5173 разрешён в CORS веб-бэкенда. На вебе токен хранится в `localStorage` (у `expo-secure-store` нет веб-реализации), на телефоне — в SecureStore.
+
 Проверка сборки:
 
 ```powershell
