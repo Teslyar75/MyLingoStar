@@ -82,6 +82,16 @@ export function LearnScreen() {
           </Text>
         </Pressable>
 
+        <Pressable style={styles.sectionLink} onPress={() => navigation.navigate('Books')}>
+          <View style={styles.sectionLinkHead}>
+            <Text style={styles.sectionLinkTitle}>Свои книги</Text>
+            <Text style={styles.sectionLinkArrow}>→</Text>
+          </View>
+          <Text style={styles.hint}>
+            Загрузите книгу на иностранном языке и читайте её в приложении.
+          </Text>
+        </Pressable>
+
         <Pressable style={styles.sectionLink} onPress={() => navigation.navigate('Grammar')}>
           <View style={styles.sectionLinkHead}>
             <Text style={styles.sectionLinkTitle}>Грамматика Мёрфи</Text>
@@ -147,6 +157,9 @@ export function LearnScreen() {
         ) : null}
 
         <Text style={styles.sectionTitle}>Частотные наборы</Text>
+        <Text style={styles.hint}>
+          Каждый следующий набор открывается после 80% предыдущего — без привязки к A1…C2.
+        </Text>
         {sets.map((set) => {
           const total = Math.max(1, set.total || 1);
           const percent = Math.min(100, Math.round((set.known / total) * 100));
@@ -157,9 +170,8 @@ export function LearnScreen() {
                 <Text style={styles.cardTitle}>
                   {locked ? '🔒 ' : ''}{set.title || set.name || set.id}
                 </Text>
-                {set.cefr ? <Text style={styles.level}>{set.cefr}</Text> : null}
               </View>
-              <Text style={styles.muted}>{set.known} / {set.total} выучено</Text>
+              <Text style={styles.muted}>{set.known} / {set.total} выучено · {percent}%</Text>
               {locked && set.hint ? <Text style={styles.lockHint}>{set.hint}</Text> : null}
               <View style={styles.track}>
                 <View style={[styles.fill, locked && styles.fillLocked, { width: `${percent}%` }]} />

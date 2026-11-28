@@ -13,6 +13,8 @@ export type RootStack = {
   Grammar: undefined;
   GrammarLesson: { id: string; title?: string } | undefined;
   Warehouse: undefined;
+  Books: undefined;
+  BookReader: { id: number; title?: string; position?: number };
   TaskDetail: { id: number } | undefined;
   TaskEditor: { id?: number } | undefined;
 };

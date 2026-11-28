@@ -72,8 +72,10 @@ export type EnglishSet = {
   name?: string;
   total: number;
   known: number;
+  /** Процент выученного и цепочка наборов: сервер считает 80% предыдущего. */
+  pct?: number;
+  prev?: string | null;
   /** Замок и подсказку присылает сервер: разработчику всё открыто. */
-  cefr?: string;
   unlocked?: boolean;
   hint?: string;
 };
@@ -367,6 +369,70 @@ export type RosterRow = {
 };
 
 export const pilotRoster = () => apiGet<RosterRow[]>('/api/pilots/roster');
+
+/** Книги: тот же серверный API, что полка веб-клиента и «Свой текст» десктопа. */
+export type BookFile = { uri: string; name: string; type?: string };
+export type BookDoc = { id: number; title: string; lang: string; source: string };
+export type LibraryBook = {
+  text_id: number;
+  title: string;
+  author?: string;
+  lang: string;
+  source: string;
+  sentence_id: number;
+  mode: string;
+  segments: number;
+  progress_pct: number;
+  chars: number;
+  words: number;
+  bilingual?: boolean;
+};
+export type BookContent = {
+  id: number;
+  title: string;
+  lang: string;
+  kind: string;
+  body: string;
+  chars: number;
+};
+
+/** Загрузка файла (.txt/.md/.html/.epub/.fb2/.pdf) на общую полку пилота. */
+export async function uploadBook(
+  file: BookFile,
+  opts: { title?: string; lang?: string } = {},
+): Promise<BookDoc> {
+  const token = await getToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const form = new FormData();
+  if (typeof Blob !== 'undefined' && file instanceof Blob) {
+    form.append('file', file, file.name || 'book.txt');
+  } else {
+    form.append('file', file as unknown as Blob);
+  }
+  form.append('title', opts.title ?? file.name ?? '');
+  form.append('lang', opts.lang ?? 'en');
+  const response = await fetch(`${API_URL}/api/texts/upload`, {
+    method: 'POST',
+    headers,
+    body: form,
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    let detail: unknown = text;
+    try { detail = JSON.parse(text); } catch { /* raw text */ }
+    throw errorFromDetail(detail, response.status);
+  }
+  return (await response.json()) as BookDoc;
+}
+
+export const libraryBooks = () => apiGet<LibraryBook[]>('/api/library');
+export const bookContent = (id: number) => apiGet<BookContent>(`/api/texts/${id}/content`);
+export const saveBookPosition = (id: number, sentenceId: number, mode = 'reader') =>
+  apiRequest<LibraryBook>(`/api/library/${id}/position`, {
+    method: 'PUT',
+    body: { sentence_id: sentenceId, mode },
+  });
 
 /** Слова набора — конструктор заданий берёт их из общего словаря, без копий. */
 export type SetWordRow = {

@@ -6,6 +6,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
+import { BookReaderScreen } from './src/screens/BookReaderScreen';
+import { BooksScreen } from './src/screens/BooksScreen';
 import type { RootStack, RootTabs } from './src/navigation/types';
 import { GrammarLessonScreen } from './src/screens/GrammarLessonScreen';
 import { GrammarScreen } from './src/screens/GrammarScreen';
@@ -85,6 +87,8 @@ function Root() {
       <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
       <Stack.Screen name="Scanner" component={ScannerScreen} options={{ title: 'Сканер' }} />
       <Stack.Screen name="Warehouse" component={WarehouseScreen} options={{ title: 'Склад' }} />
+      <Stack.Screen name="Books" component={BooksScreen} options={{ title: 'Свои книги' }} />
+      <Stack.Screen name="BookReader" component={BookReaderScreen} options={{ title: 'Чтение' }} />
       <Stack.Screen name="Grammar" component={GrammarScreen} options={{ title: 'Грамматика' }} />
       <Stack.Screen name="GrammarLesson" component={GrammarLessonScreen} options={{ title: 'Урок Мёрфи' }} />
       <Stack.Screen name="TaskDetail" component={TaskDetailScreen} options={{ title: 'Задание' }} />
