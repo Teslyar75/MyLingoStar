@@ -80,6 +80,86 @@ export type ReviewRow = {
   at: string | null;
 };
 
+/** Полная карточка слова из GET /api/english/lookup — основа мобильного сканера. */
+export type WordDetail = {
+  id: number;
+  word: string;
+  slug: string;
+  translation: string;
+  my_tr?: string;
+  definition?: string;
+  example?: string;
+  example_ru?: string;
+  ipa?: string;
+  respelling?: string;
+  pos?: string;
+  difficulty?: string;
+  rank?: number;
+  notes?: string[];
+  guide?: string;
+  known?: boolean;
+  wh_state?: string;
+  sentences: Array<{ en: string; ru?: string; context?: string; context_ru?: string }>;
+};
+
+export type CefrLevelRow = {
+  id: string;
+  title?: string;
+  total: number;
+  known: number;
+  unlocked: boolean;
+  hint?: string;
+};
+
+export type CefrLevelDetail = {
+  level: string;
+  title: string;
+  unlocked: boolean;
+  hint?: string;
+  total: number;
+  known: number;
+  page: number;
+  pages: number;
+  words: Array<{
+    id: number;
+    word: string;
+    slug: string;
+    translation?: string;
+    ru?: string;
+    ipa?: string;
+    pos?: string;
+    known?: boolean;
+  }>;
+};
+
+export type GrammarLessonRow = {
+  id: string;
+  n: number;
+  level: string;
+  module: string;
+  title: string;
+  en: string;
+  summary?: string;
+  theory_count: number;
+  exercise_count: number;
+};
+
+export type GrammarLesson = {
+  id: string;
+  n: number;
+  level: string;
+  module: string;
+  title: string;
+  en?: string;
+  summary?: string;
+  can_do?: string[];
+  theory?: Array<{ h?: string; p?: string; formula?: string; table?: { head?: string[]; rows?: string[][] } }>;
+  examples?: Array<{ en: string; ru?: string }>;
+  traps?: Array<{ bad: string; good: string; why?: string }>;
+  exercises?: Array<{ type: string; q: string; options?: string[]; a: number | string[]; why?: string }>;
+  vocabulary?: Array<{ id?: number; word?: string; slug?: string; ru?: string; translation?: string }>;
+};
+
 // Expo SecureStore не имеет веб-реализации: для просмотра прототипа в браузере
 // используем localStorage. На устройстве токен по-прежнему идёт в keychain/Keystore.
 const webStorage = Platform.OS === 'web' ? globalThis.localStorage : undefined;
@@ -172,3 +252,32 @@ export const wordOfDay = () => apiGet<WordOfDay>('/api/english/word-of-day');
 export const englishProgress = () => apiGet<EnglishProgress>('/api/english/progress');
 export const englishSets = () => apiGet<EnglishSet[]>('/api/english/sets');
 export const englishLog = (limit = 5) => apiGet<ReviewRow[]>(`/api/english/log?limit=${limit}`);
+
+/** Сканер: одно слово на экран, те же данные, что десктоп берёт из vocab. */
+export const lookupWord = (q: string) =>
+  apiGet<WordDetail>(`/api/english/lookup?q=${encodeURIComponent(q.trim())}`);
+export const markWordKnown = (wordId: number, known: boolean, myTr = '') =>
+  apiPost<{ ok: boolean; known: boolean; wh_state: string }>('/api/english/known', {
+    word_id: wordId,
+    known,
+    my_tr: myTr,
+  });
+export const sendWordToReview = (wordId: number) =>
+  apiPost<{ ok: boolean; state: string }>('/api/english/warehouse/move', {
+    word_id: wordId,
+    state: 'away',
+  });
+
+/** Наборы A1–C2 и уроки Мёрфи — из общего бэкенда, без локальных копий. */
+export const englishCefrLevels = () =>
+  apiGet<{ total: number; known: number; levels: CefrLevelRow[]; ready?: boolean }>(
+    '/api/english/cefr/levels',
+  );
+export const englishCefrLevel = (level: string, page = 0, pageSize = 24) =>
+  apiGet<CefrLevelDetail>(
+    `/api/english/cefr/${encodeURIComponent(level)}?page=${page}&page_size=${pageSize}`,
+  );
+export const grammarIndex = () =>
+  apiGet<{ total: number; levels: string[]; lessons: GrammarLessonRow[] }>('/api/english/grammar/index');
+export const grammarLesson = (id: string) =>
+  apiGet<GrammarLesson>(`/api/english/grammar/lessons/${encodeURIComponent(id)}`);

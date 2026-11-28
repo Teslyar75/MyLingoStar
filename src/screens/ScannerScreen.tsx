@@ -1,0 +1,311 @@
+import { useFocusEffect } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as Speech from 'expo-speech';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import {
+  lookupWord,
+  markWordKnown,
+  sendWordToReview,
+  type WordDetail,
+} from '../api/client';
+import type { RootStack } from '../navigation/types';
+import { colors, gap, type as font } from '../theme';
+
+type Props = NativeStackScreenProps<RootStack, 'Scanner'>;
+
+/**
+ * Мобильный сканер: одно слово — одна карточка.
+ * Десктоп показывает три колонки (слово / анализ произношения / данные объекта)
+ * плюс канал связи с практикой предложений. Здесь всё то же, но по смыслу:
+ * слово с транскрипцией, перевод, определение, примеры, озвучка и два действия —
+ * «знаю» и «в проверку». Микрофон и фокус-режим остаются в миссиях.
+ */
+export function ScannerScreen({ route }: Props) {
+  const initial = route.params?.word ?? '';
+  const [query, setQuery] = useState(initial);
+  const [word, setWord] = useState<WordDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState('');
+  const [showTranslations, setShowTranslations] = useState(false);
+
+  const search = useCallback(async (text: string) => {
+    const needle = text.trim();
+    if (!needle) {
+      setError('Введите слово, которое хотите разобрать.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setStatus('');
+    setShowTranslations(false);
+    try {
+      const found = await lookupWord(needle);
+      setWord(found);
+      setQuery(found.word || needle);
+    } catch {
+      setWord(null);
+      setError('Слово не найдено. Проверьте написание или попробуйте основную форму.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (initial) void search(initial);
+    }, [initial, search]),
+  );
+
+  const say = (text: string, slow = false) => {
+    if (!text) return;
+    try {
+      void Speech.speak(text, { language: 'en-US', rate: slow ? 0.6 : 1 });
+    } catch {
+      setStatus('Озвучка недоступна на этом устройстве.');
+    }
+  };
+
+  const toggleKnown = async () => {
+    if (!word) return;
+    const next = !word.known;
+    try {
+      await markWordKnown(word.id, next, word.my_tr ?? '');
+      setWord({ ...word, known: next });
+      setStatus(next ? 'Отмечено как выученное.' : 'Снята отметка «знаю».');
+    } catch {
+      setStatus('Не удалось сохранить отметку. Попробуйте ещё раз.');
+    }
+  };
+
+  const toReview = async () => {
+    if (!word) return;
+    try {
+      await sendWordToReview(word.id);
+      setStatus('Слово отправлено в проверку.');
+    } catch {
+      setStatus('Не удалось отправить слово в проверку.');
+    }
+  };
+
+  const pronunciation = word?.respelling || word?.ipa || '';
+  const notes = (word?.notes ?? []).filter(Boolean);
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.title}>Сканер слова</Text>
+        <Text style={styles.lead}>
+          Найдите слово — и сразу увидите произношение, перевод и живые примеры.
+        </Text>
+
+        <View style={styles.searchRow}>
+          <TextInput
+            style={styles.input}
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => void search(query)}
+            placeholder="Например, negotiate"
+            placeholderTextColor={colors.muted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+          <Pressable style={styles.searchButton} onPress={() => void search(query)}>
+            {loading ? (
+              <ActivityIndicator color={colors.bg} />
+            ) : (
+              <Text style={styles.searchButtonText}>Найти</Text>
+            )}
+          </Pressable>
+        </View>
+
+        {error && <Text style={styles.error}>{error}</Text>}
+        {status ? <Text style={styles.status}>{status}</Text> : null}
+
+        {word && (
+          <>
+            <View style={styles.card}>
+              <View style={styles.chips}>
+                {word.rank ? <Text style={styles.chip}>#{word.rank} по частоте</Text> : null}
+                {word.pos ? <Text style={styles.chip}>{word.pos}</Text> : null}
+                {word.difficulty ? <Text style={styles.chip}>{word.difficulty}</Text> : null}
+              </View>
+              <Text style={styles.word}>{word.word}</Text>
+              {pronunciation ? <Text style={styles.ipa}>[ {pronunciation} ]</Text> : null}
+
+              <Text style={styles.label}>ПЕРЕВОД</Text>
+              <Text style={styles.translation}>{word.my_tr || word.translation || 'перевода нет'}</Text>
+
+              {word.definition ? (
+                <>
+                  <Text style={styles.label}>ЗНАЧЕНИЕ</Text>
+                  <Text style={styles.body}>{word.definition}</Text>
+                </>
+              ) : null}
+
+              {word.example ? (
+                <>
+                  <Text style={styles.label}>ПРИМЕР</Text>
+                  <Text style={styles.example}>“{word.example}”</Text>
+                  {word.example_ru ? <Text style={styles.muted}>{word.example_ru}</Text> : null}
+                </>
+              ) : null}
+
+              <View style={styles.speakRow}>
+                <Pressable style={styles.softButton} onPress={() => say(word.word)}>
+                  <Text style={styles.softButtonText}>🔊 Прослушать</Text>
+                </Pressable>
+                <Pressable style={styles.softButton} onPress={() => say(word.word, true)}>
+                  <Text style={styles.softButtonText}>🐢 Медленно</Text>
+                </Pressable>
+              </View>
+
+              {word.guide || notes.length ? (
+                <View style={styles.noteBox}>
+                  <Text style={styles.label}>КАК ПРОИЗНОСИТЬ</Text>
+                  {word.guide ? <Text style={styles.body}>{word.guide}</Text> : null}
+                  {notes.map((note, i) => (
+                    <Text key={i} style={styles.body}>• {note}</Text>
+                  ))}
+                </View>
+              ) : null}
+
+              <View style={styles.actionRow}>
+                <Pressable
+                  style={[styles.action, word.known ? styles.actionKnown : styles.actionPlain]}
+                  onPress={() => void toggleKnown()}
+                >
+                  <Text style={[styles.actionText, word.known ? styles.actionTextOn : undefined]}>
+                    {word.known ? '✓ ЗНАЮ' : '○ НЕ ЗНАЮ'}
+                  </Text>
+                </Pressable>
+                <Pressable style={styles.action} onPress={() => void toReview()}>
+                  <Text style={styles.actionText}>В ПРОВЕРКУ</Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {word.sentences.length ? (
+              <View style={styles.card}>
+                <Text style={styles.sectionTitle}>Предложения со словом</Text>
+                <Pressable onPress={() => setShowTranslations((v) => !v)}>
+                  <Text style={styles.link}>
+                    {showTranslations ? 'Скрыть перевод' : 'Показать перевод'}
+                  </Text>
+                </Pressable>
+                {word.sentences.slice(0, 5).map((sentence, i) => (
+                  <View key={i} style={styles.sentence}>
+                    <Text style={styles.sentenceEn}>{sentence.en}</Text>
+                    {showTranslations && sentence.ru ? (
+                      <Text style={styles.muted}>{sentence.ru}</Text>
+                    ) : null}
+                    <Pressable onPress={() => say(sentence.en)}>
+                      <Text style={styles.link}>🔊 Прослушать</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: gap.large, paddingBottom: 40 },
+  title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
+  lead: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: 6, marginBottom: gap.large },
+  searchRow: { flexDirection: 'row', gap: gap.small, marginBottom: gap.medium },
+  input: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderColor: colors.line,
+    borderWidth: 1,
+    borderRadius: 14,
+    color: colors.text,
+    fontSize: font.body,
+    paddingHorizontal: gap.medium,
+    paddingVertical: 12,
+  },
+  searchButton: {
+    backgroundColor: colors.accent,
+    borderRadius: 14,
+    justifyContent: 'center',
+    minWidth: 90,
+    paddingHorizontal: gap.medium,
+  },
+  searchButtonText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  error: { color: colors.danger, fontSize: font.body, marginBottom: gap.medium },
+  status: { color: colors.accent, fontSize: font.caption, marginBottom: gap.medium },
+  card: {
+    backgroundColor: colors.card,
+    borderColor: colors.line,
+    borderRadius: 18,
+    marginBottom: gap.medium,
+    padding: gap.medium,
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginBottom: 10 },
+  chip: {
+    backgroundColor: colors.cardAlt,
+    borderRadius: 10,
+    color: colors.muted,
+    fontSize: font.caption,
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    textTransform: 'uppercase',
+  },
+  word: { color: colors.text, fontSize: 34, fontWeight: '700' },
+  ipa: { color: colors.accent, fontSize: font.heading, marginTop: 4 },
+  label: {
+    color: colors.muted,
+    fontSize: font.caption,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginTop: gap.medium,
+  },
+  translation: { color: colors.text, fontSize: font.heading, lineHeight: 28, marginTop: 4 },
+  body: { color: colors.text, fontSize: font.body, lineHeight: 24, marginTop: 6 },
+  example: { color: colors.text, fontSize: font.body, fontStyle: 'italic', lineHeight: 24, marginTop: 6 },
+  muted: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: 4 },
+  speakRow: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginTop: gap.medium },
+  softButton: {
+    backgroundColor: colors.cardAlt,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  softButtonText: { color: colors.text, fontSize: font.caption, fontWeight: '600' },
+  noteBox: { borderTopColor: colors.line, borderTopWidth: 1, marginTop: gap.medium, paddingTop: 4 },
+  actionRow: { flexDirection: 'row', gap: gap.small, marginTop: gap.medium },
+  action: {
+    backgroundColor: colors.cardAlt,
+    borderRadius: 12,
+    flex: 1,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  actionKnown: { backgroundColor: colors.accentDark },
+  actionPlain: { backgroundColor: colors.cardAlt },
+  actionText: { color: colors.text, fontSize: font.caption, fontWeight: '700' },
+  actionTextOn: { color: colors.accent },
+  sectionTitle: { color: colors.text, fontSize: font.heading, fontWeight: '600' },
+  link: { color: colors.accent, fontSize: font.caption, marginTop: 8 },
+  sentence: { borderTopColor: colors.line, borderTopWidth: 1, marginTop: gap.medium, paddingTop: gap.medium },
+  sentenceEn: { color: colors.text, fontSize: font.body, lineHeight: 24 },
+});

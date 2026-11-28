@@ -1,19 +1,23 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
-import type { RootTabs } from './src/navigation/types';
+import type { RootStack, RootTabs } from './src/navigation/types';
+import { GrammarLessonScreen } from './src/screens/GrammarLessonScreen';
 import { LearnScreen } from './src/screens/LearnScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { PlaceholderScreen } from './src/screens/PlaceholderScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { ScannerScreen } from './src/screens/ScannerScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { colors } from './src/theme';
 
 const Tab = createBottomTabNavigator<RootTabs>();
+const Stack = createNativeStackNavigator<RootStack>();
 
 function MainTabs() {
   return (
@@ -69,6 +73,13 @@ function TabIcon({ glyph }: { glyph: string }) {
   return <Text style={styles.tabIcon}>{glyph}</Text>;
 }
 
+const screenOptions = {
+  contentStyle: { backgroundColor: colors.bg },
+  headerStyle: { backgroundColor: colors.card },
+  headerTintColor: colors.text,
+  headerTitleStyle: { fontWeight: '600' as const },
+};
+
 function Root() {
   const { ready, pilot } = useAuth();
   if (!ready) {
@@ -78,7 +89,14 @@ function Root() {
       </View>
     );
   }
-  return pilot ? <MainTabs /> : <LoginScreen />;
+  if (!pilot) return <LoginScreen />;
+  return (
+    <Stack.Navigator screenOptions={screenOptions}>
+      <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
+      <Stack.Screen name="Scanner" component={ScannerScreen} options={{ title: 'Сканер' }} />
+      <Stack.Screen name="GrammarLesson" component={GrammarLessonScreen} options={{ title: 'Урок Мёрфи' }} />
+    </Stack.Navigator>
+  );
 }
 
 export default function App() {
