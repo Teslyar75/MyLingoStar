@@ -15,6 +15,7 @@ import {
 } from '../api/client';
 import type { LanguageOption, PilotLanguages } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { sortedKeys, translatePhrase } from './translate';
 
 type LanguageValue = {
   ready: boolean;
@@ -94,30 +95,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setInterfaceLanguage(updated.interface_language ?? choice.interface_language);
   }, []);
 
-  // Составные строки («Сегодня: {слово}. {подсказка}») приходят одним ребёнком Text.
-  // Переводим по известным кускам, чтобы динамические значения не ломали перевод.
-  const keysByLength = useMemo(
-    () => Object.keys(dictionary).sort((a, b) => b.length - a.length),
-    [dictionary],
+  const keysByLength = useMemo(() => sortedKeys(dictionary), [dictionary]);
+  const t = useCallback(
+    (phrase: string) => translatePhrase(phrase, dictionary, keysByLength),
+    [dictionary, keysByLength],
   );
-
-  const t = useCallback((phrase: string) => {
-    if (dictionary[phrase]) return dictionary[phrase];
-    if (!phrase) return phrase;
-    let rest = phrase;
-    let out = '';
-    while (rest) {
-      const key = keysByLength.find((item) => rest.startsWith(item));
-      if (key) {
-        out += dictionary[key];
-        rest = rest.slice(key.length);
-      } else {
-        out += rest[0];
-        rest = rest.slice(1);
-      }
-    }
-    return out;
-  }, [dictionary, keysByLength]);
 
   const value = useMemo<LanguageValue>(
     () => ({
