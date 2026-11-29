@@ -192,7 +192,7 @@ Goal: отдельное мобильное приложение Star Typing с 
 
 ## Покрытие курса и отметки «проработано» (30.11)
 
-- **Сервер (ветка `agent/pickle/task-status-history`, не слита):** новые таблицы в общей базе — `practice_task_events` (история заданий: `assigned` / `started` / `completed`) и `course_item_progress` (отметки по пунктам курса). Отдельной БД нет.
+- **Сервер (PR [#41](https://github.com/Teslyar75/Wed_Star_Typing_Version/pull/41) → `master` `9985495`):** новые таблицы в общей базе — `practice_task_events` (история заданий: `assigned` / `started` / `completed`) и `course_item_progress` (отметки по пунктам курса). Отдельной БД нет.
 - Отметки пишутся сервером: задание с качеством ≥ 80 закрывает слово/глагол/урок; верный ответ через `/grammar/check` закрывает упражнение и, когда все упражнения верны, урок. Для английского добавлен `POST /api/english/grammar/check` — правила не живут в телефоне.
 - Списки слов, глаголов и уроков сервер сортирует так, чтобы непроработанное шло первым; в ответах есть `worked`. Отмеченные пункты получают бейдж в мобильных списках.
 - **Отчёт преподавателя:** `GET /api/teacher/coverage?system=cefr|frequency&ref=…&language=en|de|es|fr|it&group_id=&student_id=` показывает по словам/глаголам/урокам/упражнениям: всего, назначено учителем, проработано учеником, пропуски и историю заданий. Доступ — по JWT и группам; чужой ученик отдаёт 403.
@@ -200,4 +200,6 @@ Goal: отдельное мобильное приложение Star Typing с 
 - **Переводы:** 23 новые фразы в `backend/app/data/mobile_i18n` на 7 языков — 418 ключей в каждой таблице, без расхождений. В clients копии переводов нет.
 - **Проверки:** сервер `pytest tests/test_course_progress.py tests/test_teacher_service.py tests/test_practice_items.py tests/test_language_settings.py tests/test_language_learning.py -q` — 24 passed; `compileall` по `backend/app` — чисто. Мобильный `npx tsc --noEmit` — чисто, `npm test` — 3 passed.
 - Задача перенести весь этот функционал и полный функционал преподавателя в основной сервис Star Typing записана в `D:\tmp\st-terra\docs\HANDOFF.md`.
-- Осталось: живой прогон экрана покрытия на стенде, PR/слияние по разрешению пилота и уборка тестовых данных.
+- Слито по прямому разрешению пилота: мобильный PR [#2](https://github.com/Teslyar75/MyLingoStar/pull/2) → `main` `c278d59`, серверный PR [#41](https://github.com/Teslyar75/Wed_Star_Typing_Version/pull/41) → `master` `9985495`. После слияния локально повторены targeted pytest — 24 passed, `tsc` — чисто, `npm test` — 3 passed.
+- CI PR #41: backend красный на 3 тестах `test_course_progress`, зависевших от внешнего каталога десктопа; frontend и Docker зелёные, e2e — известный красный baseline `alt-starmaps`. Исправление готово в ветке `agent/pickle/ci-course-progress-fix`: локально 5 passed, в режиме без каталога 3 passed + 2 skip.
+- Осталось: живой прогон экрана покрытия на стенде и уборка тестовых данных.
