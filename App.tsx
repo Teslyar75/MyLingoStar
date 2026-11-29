@@ -26,6 +26,7 @@ import { SetWordsScreen } from './src/screens/SetWordsScreen';
 import { SetsScreen } from './src/screens/SetsScreen';
 import { TaskDetailScreen } from './src/screens/TaskDetailScreen';
 import { TaskEditorScreen } from './src/screens/TaskEditorScreen';
+import { TeacherCoverageScreen } from './src/screens/TeacherCoverageScreen';
 import { TeacherGroupScreen } from './src/screens/TeacherGroupScreen';
 import { TeacherHomeScreen } from './src/screens/TeacherHomeScreen';
 import { TeacherProgressScreen } from './src/screens/TeacherProgressScreen';
@@ -118,6 +119,7 @@ function Root() {
       <Stack.Screen name="TeacherHome" component={TeacherHomeScreen} options={{ title: t('Режим преподавателя') }} />
       <Stack.Screen name="TeacherGroup" component={TeacherGroupScreen} options={{ title: t('Группа') }} />
       <Stack.Screen name="TeacherProgress" component={TeacherProgressScreen} options={{ title: t('Прогресс учеников') }} />
+      <Stack.Screen name="TeacherCoverage" component={TeacherCoverageScreen} options={{ title: t('Покрытие курса') }} />
     </Stack.Navigator>
   );
 }

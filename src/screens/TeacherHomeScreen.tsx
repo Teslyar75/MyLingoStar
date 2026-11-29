@@ -112,6 +112,13 @@ export function TeacherHomeScreen({ navigation }: Props) {
           <Text style={styles.progressText}>ОБЩИЙ ПРОГРЕСС · ВСЕ ГРУППЫ →</Text>
         </Pressable>
 
+        <Pressable
+          style={styles.progressButton}
+          onPress={() => navigation.navigate('TeacherCoverage')}
+        >
+          <Text style={styles.progressText}>ПОКРЫТИЕ КУРСА УРОВНЯ →</Text>
+        </Pressable>
+
         {loading ? <ActivityIndicator color={colors.accent} /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
