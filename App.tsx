@@ -22,6 +22,7 @@ import { PlanScreen } from './src/screens/PlanScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { QuotesScreen } from './src/screens/QuotesScreen';
 import { ScannerScreen } from './src/screens/ScannerScreen';
+import { SetWordsScreen } from './src/screens/SetWordsScreen';
 import { SetsScreen } from './src/screens/SetsScreen';
 import { TaskDetailScreen } from './src/screens/TaskDetailScreen';
 import { TaskEditorScreen } from './src/screens/TaskEditorScreen';
@@ -94,6 +95,7 @@ function Root() {
       <Stack.Screen name="Warehouse" component={WarehouseScreen} options={{ title: t('Склад') }} />
       <Stack.Screen name="Activity" component={ActivityScreen} options={{ title: t('Активность') }} />
       <Stack.Screen name="Sets" component={SetsScreen} options={{ title: t('Наборы слов') }} />
+      <Stack.Screen name="SetWords" component={SetWordsScreen} options={{ title: t('Слова набора') }} />
       <Stack.Screen name="Verbs" component={VerbScreen} options={{ title: t('Склонение глаголов') }} />
       <Stack.Screen name="VerbDetail" component={VerbDetailScreen} options={{ title: t('Глагол') }} />
       <Stack.Screen name="Books" component={BooksScreen} options={{ title: t('Книги') }} />

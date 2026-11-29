@@ -8,11 +8,9 @@ import {
   englishCefrLevel,
   englishCefrLevels,
   englishSets,
-  setWords as fetchSetWords,
   type CefrLevelDetail,
   type CefrLevelRow,
   type EnglishSet,
-  type SetWordRow,
 } from '../api/client';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
@@ -33,11 +31,6 @@ export function SetsScreen({ route, navigation }: Props) {
   const [cefrLoading, setCefrLoading] = useState(false);
 
   const [sets, setSets] = useState<EnglishSet[]>([]);
-  const [openSet, setOpenSet] = useState<string | null>(null);
-  const [words, setWords] = useState<SetWordRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(0);
-  const [wordsLoading, setWordsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Повторный тап по уже открытому набору/уровню должен снова потянуть данные. */
   const [reload, setReload] = useState(0);
@@ -64,36 +57,10 @@ export function SetsScreen({ route, navigation }: Props) {
     return () => { alive = false; };
   }, [isCefr, level, page, reload]);
 
-  useEffect(() => {
-    if (isCefr || !openSet) return;
-    let alive = true;
-    setWordsLoading(true);
-    void fetchSetWords(openSet, { offset, limit: PAGE_SIZE })
-      .then((data) => {
-        if (!alive) return;
-        setWords((current) => (offset === 0 ? data.items ?? [] : [...current, ...data.items ?? []]));
-        setTotal(data.total ?? 0);
-        setError(null);
-      })
-      .catch((e: unknown) => {
-        if (alive) setError(e instanceof Error ? e.message : 'Набор закрыт или недоступен.');
-      })
-      .finally(() => { if (alive) setWordsLoading(false); });
-    return () => { alive = false; };
-  }, [isCefr, openSet, offset, reload]);
-
   const openCefr = useCallback((id: string) => {
     setLevel(id);
     setPage(0);
     setDetail(null);
-    setReload((value) => value + 1);
-  }, []);
-
-  const openFrequency = useCallback((id: string) => {
-    setOpenSet(id);
-    setOffset(0);
-    setWords([]);
-    setTotal(0);
     setReload((value) => value + 1);
   }, []);
 
@@ -172,9 +139,9 @@ export function SetsScreen({ route, navigation }: Props) {
               return (
                 <Pressable
                   key={set.id}
-                  style={[styles.card, openSet === set.id && styles.cardActive]}
+                  style={styles.card}
                   disabled={locked}
-                  onPress={() => openFrequency(set.id)}
+                  onPress={() => navigation.navigate('SetWords', { id: set.id, title: set.title || set.name || set.id })}
                 >
                   <Text style={styles.cardTitle}>
                     {locked ? '🔒 ' : ''}{set.title || set.name || set.id}
@@ -184,35 +151,10 @@ export function SetsScreen({ route, navigation }: Props) {
                   <View style={styles.track}>
                     <View style={[styles.fill, locked && styles.fillLocked, { width: `${percent}%` }]} />
                   </View>
-                  {!locked ? <Text style={styles.openHint}>{openSet === set.id ? 'Открыт ↑' : 'Открыть слова →'}</Text> : null}
+                  {!locked ? <Text style={styles.openHint}>Открыть слова →</Text> : null}
                 </Pressable>
               );
             })}
-
-            {openSet ? (
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Слова набора · {total}</Text>
-                {wordsLoading && !words.length ? <ActivityIndicator color={colors.accent} /> : null}
-                {words.map((item) => (
-                  <Pressable
-                    key={item.id}
-                    style={styles.wordRow}
-                    onPress={() => navigation.navigate('Scanner', { word: item.word })}
-                  >
-                    <View>
-                      <Text style={styles.wordEn}>{item.word}</Text>
-                      {item.ipa ? <Text style={styles.muted}>{item.ipa}</Text> : null}
-                    </View>
-                    <Text style={styles.wordRu}>{item.translation || item.ru || '→'}</Text>
-                  </Pressable>
-                ))}
-                {offset + words.length < total ? (
-                  <Pressable style={styles.more} onPress={() => setOffset((n) => n + PAGE_SIZE)}>
-                    <Text style={styles.moreText}>Ещё слова →</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
           </>
         )}
       </ScrollView>
@@ -248,7 +190,6 @@ const styles = StyleSheet.create({
     marginBottom: gap.medium,
     padding: gap.medium,
   },
-  cardActive: { borderColor: colors.accent },
   cardTitle: { color: colors.text, fontSize: font.body, fontWeight: '700', lineHeight: 24 },
   hint: { color: colors.muted, fontSize: font.caption, lineHeight: 20 },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
