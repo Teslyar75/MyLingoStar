@@ -9,12 +9,26 @@ export type RootTabs = {
 /** Полноэкранные экраны поверх вкладок: сканер, склад, уроки и задания. */
 export type RootStack = {
   Tabs: undefined;
-  Scanner: { word?: string; taskId?: number } | undefined;
+  Scanner: {
+    word?: string;
+    taskId?: number;
+    practiceWordId?: number;
+    itemKey?: string;
+    sentenceKeys?: string[];
+  } | undefined;
   Grammar: undefined;
   GrammarLesson: { id: string; title?: string } | undefined;
   Warehouse: undefined;
+  Activity: undefined;
+  Sets: { mode: 'cefr' | 'frequency' };
+  Verbs: undefined;
+  VerbDetail: { lemma: string };
   Books: undefined;
+  FreeBooks: undefined;
   BookReader: { id: number; title?: string; position?: number };
   TaskDetail: { id: number } | undefined;
-  TaskEditor: { id?: number } | undefined;
+  TaskEditor: { id?: number; teacher?: boolean; groupId?: number } | undefined;
+  TeacherHome: undefined;
+  TeacherGroup: { id: number; name?: string };
+  TeacherProgress: { groupId?: number } | undefined;
 };

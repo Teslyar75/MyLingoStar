@@ -117,6 +117,13 @@ export function BooksScreen() {
         {status ? <Text style={styles.status}>{status}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
+        <Pressable style={styles.catalog} onPress={() => navigation.navigate('FreeBooks')}>
+          <Text style={styles.catalogText}>🌍 СВОБОДНЫЕ КНИГИ ИЗ ИНТЕРНЕТА →</Text>
+        </Pressable>
+        <Text style={styles.hint}>
+          Каталог Project Gutenberg: поиск, популярные и подборки по уровню A1…C2.
+        </Text>
+
         <Text style={styles.sectionTitle}>Полка · {books.length}</Text>
         {loading ? <ActivityIndicator color={colors.accent} /> : null}
         {!loading && books.length === 0 ? (
@@ -176,6 +183,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   uploadText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  catalog: {
+    backgroundColor: colors.cardAlt,
+    borderColor: colors.accent,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginTop: gap.medium,
+    paddingVertical: 15,
+    alignItems: 'center',
+  },
+  catalogText: { color: colors.accent, fontSize: font.body, fontWeight: '700' },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,

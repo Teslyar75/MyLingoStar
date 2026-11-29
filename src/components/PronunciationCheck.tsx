@@ -34,8 +34,16 @@ type Props = {
   taskId?: number | null;
   /** Слово задания, если в сканере открыта другая карточка. */
   practiceWordId?: number | null;
+  /** Ключ пункта задания: слово или глагол/урок без словарного id. */
+  practiceItemKey?: string | null;
+  /** Ключи примеров задания по порядку — чтобы качество шло в нужный слот. */
+  practiceSentenceKeys?: string[];
   /** Склад начинает сразу с русского предложения и перевода по памяти. */
   initialMode?: Mode;
+  /** Язык образца: книга может быть не только английской. */
+  language?: string;
+  /** Чтение книги проверяем, но в слоты склада и задания ничего не пишем. */
+  reportQuality?: boolean;
 };
 
 const MODES: Array<{ id: Mode; label: string }> = [
@@ -58,7 +66,11 @@ export function PronunciationCheck({
   sentences,
   taskId,
   practiceWordId,
+  practiceItemKey = null,
+  practiceSentenceKeys = [],
   initialMode = 'word',
+  language = 'en-US',
+  reportQuality = true,
 }: Props) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [sentenceIndex, setSentenceIndex] = useState(0);
@@ -144,24 +156,32 @@ export function PronunciationCheck({
   /** В аудио-режиме образец звучит сразу — как на складе в десктопе. */
   useEffect(() => {
     if (mode === 'audio' && expected) {
-      void Speech.speak(expected, { language: 'en-US', rate: 0.85 });
+      void Speech.speak(expected, { language, rate: 0.85 });
     }
-  }, [mode, expected]);
+  }, [mode, expected, language]);
 
   const say = () => {
-    if (expected) void Speech.speak(expected, { language: 'en-US', rate: 0.85 });
+    if (expected) void Speech.speak(expected, { language, rate: 0.85 });
   };
 
   /** Группа слота качества: A слово, B чтение, C перевод, D аудио. */
   const recordAttempt = async (score: number, si: number) => {
+    if (!reportQuality) return;
     const target = practiceWordId ?? wordId;
     const group = mode === 'word' ? 'A' : mode === 'reading' ? 'B' : mode === 'translation' ? 'C' : 'D';
 
     if (taskId) {
+      const pool = mode === 'translation' ? pairs.length : readings.length;
+      const keyIndex = asrMode === 'sentence' && pool > 0 ? si % pool : -1;
+      const itemKey = keyIndex >= 0 ? practiceSentenceKeys[keyIndex] : practiceItemKey;
       try {
-        const r = await practiceAttempt(taskId, target, score);
+        const r = await practiceAttempt(taskId, target, score, {
+          itemKey,
+          wordId: target,
+          sentenceIndex: keyIndex >= 0 ? keyIndex : undefined,
+        });
         setTaskProgress(
-          `${r.task.done_words}/${r.task.total_words} слов${r.counted ? ' · зачтено' : ` · нужно ${r.need}%`}`,
+          `${r.task.done_items}/${r.task.total_items} пунктов${r.counted ? ' · зачтено' : ` · нужно ${r.need}%`}`,
         );
       } catch {
         setTaskProgress('не удалось обновить задание');
@@ -184,7 +204,7 @@ export function PronunciationCheck({
         file,
         mode: asrMode,
         expected,
-        targetWord: asrMode === 'sentence' ? word : undefined,
+        targetWord: asrMode === 'sentence' && reportQuality ? word : undefined,
         wordId,
       });
       if (!mounted.current) return;

@@ -6,8 +6,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
+import { ActivityScreen } from './src/screens/ActivityScreen';
 import { BookReaderScreen } from './src/screens/BookReaderScreen';
 import { BooksScreen } from './src/screens/BooksScreen';
+import { FreeBooksScreen } from './src/screens/FreeBooksScreen';
 import type { RootStack, RootTabs } from './src/navigation/types';
 import { GrammarLessonScreen } from './src/screens/GrammarLessonScreen';
 import { GrammarScreen } from './src/screens/GrammarScreen';
@@ -16,10 +18,17 @@ import { LoginScreen } from './src/screens/LoginScreen';
 import { PlaceholderScreen } from './src/screens/PlaceholderScreen';
 import { PlanScreen } from './src/screens/PlanScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { QuotesScreen } from './src/screens/QuotesScreen';
 import { ScannerScreen } from './src/screens/ScannerScreen';
+import { SetsScreen } from './src/screens/SetsScreen';
 import { TaskDetailScreen } from './src/screens/TaskDetailScreen';
 import { TaskEditorScreen } from './src/screens/TaskEditorScreen';
+import { TeacherGroupScreen } from './src/screens/TeacherGroupScreen';
+import { TeacherHomeScreen } from './src/screens/TeacherHomeScreen';
+import { TeacherProgressScreen } from './src/screens/TeacherProgressScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
+import { VerbDetailScreen } from './src/screens/VerbDetailScreen';
+import { VerbScreen } from './src/screens/VerbScreen';
 import { WarehouseScreen } from './src/screens/WarehouseScreen';
 import { colors } from './src/theme';
 
@@ -41,20 +50,9 @@ function MainTabs() {
       <Tab.Screen name="Learn" component={LearnScreen} options={{ title: 'Учить', tabBarIcon: () => <TabIcon glyph="📚" /> }} />
       <Tab.Screen
         name="Quotes"
+        component={QuotesScreen}
         options={{ title: 'Цитаты', tabBarIcon: () => <TabIcon glyph="💬" /> }}
-      >
-        {() => (
-          <PlaceholderScreen
-            title="Цитаты дня"
-            lead="Ежедневная цитата на языке с переводом, заметками и шарингом."
-            items={[
-              'цитата дня и краткое пояснение на родном языке',
-              'личные заметки к цитате',
-              'отправка цитаты в мессенджер',
-            ]}
-          />
-        )}
-      </Tab.Screen>
+      />
       <Tab.Screen name="Plan" component={PlanScreen} options={{ title: 'План', tabBarIcon: () => <TabIcon glyph="📅" /> }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Профиль', tabBarIcon: () => <TabIcon glyph="👤" /> }} />
     </Tab.Navigator>
@@ -87,12 +85,20 @@ function Root() {
       <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
       <Stack.Screen name="Scanner" component={ScannerScreen} options={{ title: 'Сканер' }} />
       <Stack.Screen name="Warehouse" component={WarehouseScreen} options={{ title: 'Склад' }} />
-      <Stack.Screen name="Books" component={BooksScreen} options={{ title: 'Свои книги' }} />
+      <Stack.Screen name="Activity" component={ActivityScreen} options={{ title: 'Активность' }} />
+      <Stack.Screen name="Sets" component={SetsScreen} options={{ title: 'Наборы слов' }} />
+      <Stack.Screen name="Verbs" component={VerbScreen} options={{ title: 'Склонение глаголов' }} />
+      <Stack.Screen name="VerbDetail" component={VerbDetailScreen} options={{ title: 'Глагол' }} />
+      <Stack.Screen name="Books" component={BooksScreen} options={{ title: 'Книги' }} />
+      <Stack.Screen name="FreeBooks" component={FreeBooksScreen} options={{ title: 'Свободные книги' }} />
       <Stack.Screen name="BookReader" component={BookReaderScreen} options={{ title: 'Чтение' }} />
       <Stack.Screen name="Grammar" component={GrammarScreen} options={{ title: 'Грамматика' }} />
       <Stack.Screen name="GrammarLesson" component={GrammarLessonScreen} options={{ title: 'Урок Мёрфи' }} />
       <Stack.Screen name="TaskDetail" component={TaskDetailScreen} options={{ title: 'Задание' }} />
       <Stack.Screen name="TaskEditor" component={TaskEditorScreen} options={{ title: 'Конструктор заданий' }} />
+      <Stack.Screen name="TeacherHome" component={TeacherHomeScreen} options={{ title: 'Режим преподавателя' }} />
+      <Stack.Screen name="TeacherGroup" component={TeacherGroupScreen} options={{ title: 'Группа' }} />
+      <Stack.Screen name="TeacherProgress" component={TeacherProgressScreen} options={{ title: 'Прогресс учеников' }} />
     </Stack.Navigator>
   );
 }

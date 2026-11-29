@@ -236,7 +236,9 @@ export function ScannerScreen({ route }: Props) {
               translation={word.my_tr || word.translation || ''}
               sentences={practiceSentences}
               taskId={taskId}
-              practiceWordId={taskId ? word.id : null}
+              practiceWordId={route.params?.practiceWordId ?? (taskId ? word.id : null)}
+              practiceItemKey={route.params?.itemKey}
+              practiceSentenceKeys={route.params?.sentenceKeys}
             />
 
             {word.sentences.length ? (

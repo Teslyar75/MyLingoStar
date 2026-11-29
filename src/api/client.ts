@@ -36,6 +36,8 @@ export type Pilot = {
   is_guest?: boolean;
   /** Решение сервера: разработчику открыты все разделы сразу. */
   is_developer?: boolean;
+  /** Роль преподавателя проверяется сервером, не локальным переключателем. */
+  is_teacher?: boolean;
 };
 
 export type AuthResponse = Pilot & { token: string };
@@ -171,6 +173,29 @@ export type GrammarLesson = {
   vocabulary?: Array<{ id?: number; word?: string; slug?: string; ru?: string; translation?: string }>;
 };
 
+export type VerbSummary = {
+  lemma: string;
+  ru?: string;
+  v2?: string;
+  v3?: string;
+  s?: string;
+  ing?: string;
+  ipa?: string;
+  cefr?: string;
+  rank?: number;
+  irregular?: boolean;
+};
+
+export type VerbTense = {
+  key: string;
+  tense: string;
+  tense_ru: string;
+  hint?: string;
+  en: string;
+  ru?: string;
+  example?: { en: string; ru?: string };
+};
+
 // Expo SecureStore не имеет веб-реализации: для просмотра прототипа в браузере
 // используем localStorage. На устройстве токен по-прежнему идёт в keychain/Keystore.
 const webStorage = Platform.OS === 'web' ? globalThis.localStorage : undefined;
@@ -264,6 +289,38 @@ export const englishProgress = () => apiGet<EnglishProgress>('/api/english/progr
 export const englishSets = () => apiGet<EnglishSet[]>('/api/english/sets');
 export const englishLog = (limit = 5) => apiGet<ReviewRow[]>(`/api/english/log?limit=${limit}`);
 
+/** Портал: наши тесты + синхронизированный Monkeytype, один аккаунт на всех устройствах. */
+export type PortalStatBlock = {
+  name?: string;
+  tests: number;
+  started?: number;
+  seconds: number;
+  hours: number;
+  streak: number;
+  max_streak?: number;
+  tests_count?: number;
+  level?: number;
+  level_have?: number;
+  level_need?: number;
+  xp?: number;
+  recent?: number[];
+  avg_acc?: number | null;
+  pbs: Array<{ mode: string; mode2: string; wpm: number | null; acc: number | null; language?: string; src?: string }>;
+  activity: Array<[string, number]>;
+};
+
+export type PortalStats = {
+  mt_username: string;
+  fetched_at?: number | null;
+  ours: PortalStatBlock;
+  mt: PortalStatBlock | null;
+  merged: PortalStatBlock & { both?: Record<string, [number, number]> };
+  average_pace: number | null;
+  sync?: Record<string, unknown>;
+};
+
+export const portalStats = () => apiGet<PortalStats>('/api/portal/stats');
+
 /** Сканер: одно слово на экран, те же данные, что десктоп берёт из vocab. */
 export const lookupWord = (q: string) =>
   apiGet<WordDetail>(`/api/english/lookup?q=${encodeURIComponent(q.trim())}`);
@@ -292,6 +349,16 @@ export const grammarIndex = () =>
   apiGet<{ total: number; levels: string[]; lessons: GrammarLessonRow[] }>('/api/english/grammar/index');
 export const grammarLesson = (id: string) =>
   apiGet<GrammarLesson>(`/api/english/grammar/lessons/${encodeURIComponent(id)}`);
+export const englishVerbs = (q = '', limit = 80) =>
+  apiGet<{ total: number; items: VerbSummary[] }>(
+    `/api/english/verbs?q=${encodeURIComponent(q)}&limit=${limit}`,
+  );
+export const englishVerb = (lemma: string) =>
+  apiGet<{ verb: VerbSummary; tenses: VerbTense[] }>(
+    `/api/english/verbs/${encodeURIComponent(lemma)}`,
+  );
+export const wordById = (id: number) =>
+  apiGet<WordDetail>(`/api/english/words/${id}`);
 
 /** Серверное распознавание речи: тот же Vosk и та же оценка, что в десктопе. */
 export type AsrStatus = {
@@ -370,6 +437,25 @@ export type RosterRow = {
 
 export const pilotRoster = () => apiGet<RosterRow[]>('/api/pilots/roster');
 
+/** Цитата дня: бесплатные Wikiquote/ZenQuotes через общий сервер, без ключа в телефоне. */
+export type DailyQuote = {
+  id: string;
+  text: string;
+  author: string;
+  lang: string;
+  requested_lang: string;
+  source: string;
+  source_url: string;
+  license: string;
+  date: string;
+  note?: string;
+};
+
+export const dailyQuote = (lang = 'en', refresh = false) =>
+  apiGet<DailyQuote>(
+    `/api/quotes/daily?lang=${encodeURIComponent(lang)}${refresh ? '&refresh=true' : ''}`,
+  );
+
 /** Книги: тот же серверный API, что полка веб-клиента и «Свой текст» десктопа. */
 export type BookFile = { uri: string; name: string; type?: string };
 export type BookDoc = { id: number; title: string; lang: string; source: string };
@@ -425,6 +511,48 @@ export async function uploadBook(
   }
   return (await response.json()) as BookDoc;
 }
+
+/** Свободные книги из интернета: каталог Project Gutenberg через общий сервер. */
+export type CatalogBook = {
+  id: number;
+  title: string;
+  authors: string;
+  languages: string[];
+  text_url?: string | null;
+  cover_url?: string | null;
+  has_cover?: boolean;
+  download_count?: number;
+  cefr?: string | null;
+};
+export type CatalogPage = {
+  results: CatalogBook[];
+  count: number;
+  query: string;
+  next: boolean;
+};
+export type ImportedBook = { text_id: number; title: string; chars: number };
+
+const catalogPath = (path: string, page: number, lang: string) =>
+  `/api/catalog/gutenberg/${path}?page=${page}&languages=${encodeURIComponent(lang)}`;
+
+export const catalogPopular = (page = 1, lang = 'en') =>
+  apiGet<CatalogPage>(catalogPath('popular', page, lang));
+
+export const catalogSearch = (q: string, page = 1, lang = 'en') =>
+  apiGet<CatalogPage>(`${catalogPath('search', page, lang)}&q=${encodeURIComponent(q)}`);
+
+export const catalogCefr = (level: string, page = 1, lang = 'en') =>
+  apiGet<CatalogPage>(`${catalogPath('cefr', page, lang)}&level=${encodeURIComponent(level)}`);
+
+/** Сервер сам скачивает книгу и кладёт на общую полку — телефон только выбирает. */
+export const importCatalogBook = (
+  gutenbergId: number,
+  opts: { title?: string; lang?: string } = {},
+) => apiPost<ImportedBook>('/api/catalog/gutenberg/import', {
+  gutenberg_id: gutenbergId,
+  title: opts.title ?? '',
+  lang: opts.lang ?? 'en',
+});
 
 export const libraryBooks = () => apiGet<LibraryBook[]>('/api/library');
 export const bookContent = (id: number) => apiGet<BookContent>(`/api/texts/${id}/content`);
@@ -532,6 +660,22 @@ export type PracticeWord = {
   done: boolean;
 };
 
+export type PracticeItemType = 'word' | 'sentence' | 'cefr' | 'grammar' | 'warehouse' | 'verb';
+
+export type PracticeItem = {
+  key: string;
+  type: PracticeItemType;
+  word_id?: number | null;
+  sentence_index?: number | null;
+  source_id?: string;
+  label: string;
+  detail?: string;
+  meta?: Record<string, string | number | boolean | null>;
+  good: number;
+  attempts: number;
+  done: boolean;
+};
+
 export type PracticeTask = {
   id: number;
   title: string;
@@ -544,8 +688,11 @@ export type PracticeTask = {
   creator_id: number;
   created_at?: string;
   words: PracticeWord[];
+  items: PracticeItem[];
   total_words: number;
   done_words: number;
+  total_items: number;
+  done_items: number;
   good_total: number;
   need_total: number;
   complete: boolean;
@@ -557,9 +704,26 @@ export type PracticeTaskInput = {
   note?: string;
   pilot_id?: number;
   set_id?: string;
-  word_ids: number[];
+  word_ids?: number[];
+  items: PracticeItemInput[];
   goal: number;
   deadline?: string;
+};
+
+export type PracticeItemInput = {
+  type: PracticeItemType;
+  word_id?: number | null;
+  sentence_index?: number | null;
+  source_id?: string;
+  label: string;
+  detail?: string;
+  meta?: Record<string, string | number | boolean | null>;
+};
+
+export type PracticeAttemptOptions = {
+  itemKey?: string | null;
+  wordId?: number | null;
+  sentenceIndex?: number | null;
 };
 
 export const practiceTasks = () =>
@@ -572,16 +736,119 @@ export const updatePracticeTask = (id: number, body: PracticeTaskInput) =>
   apiRequest<PracticeTask>(`/api/english/practice/tasks/${id}`, { method: 'PUT', body });
 export const deletePracticeTask = (id: number) =>
   apiRequest<{ ok: boolean }>(`/api/english/practice/tasks/${id}`, { method: 'DELETE' });
-export const practiceAttempt = (taskId: number, wordId: number, score: number) =>
+export const practiceAttempt = (
+  taskId: number,
+  wordId: number | null,
+  score: number,
+  opts: PracticeAttemptOptions = {},
+) =>
   apiPost<{
     ok: boolean;
     counted: boolean;
     need: number;
     goal: number;
-    word_id: number;
+    item_key: string;
+    word_id?: number | null;
     good: number;
     attempts: number;
     done: boolean;
     complete: boolean;
-    task: { id: number; done_words: number; total_words: number; pct: number };
-  }>(`/api/english/practice/tasks/${taskId}/attempt`, { word_id: wordId, score });
+    task: {
+      id: number;
+      done_items: number;
+      total_items: number;
+      done_words: number;
+      total_words: number;
+      pct: number;
+    };
+  }>(`/api/english/practice/tasks/${taskId}/attempt`, {
+    word_id: opts.wordId === undefined ? wordId : opts.wordId,
+    item_key: opts.itemKey ?? undefined,
+    sentence_index: opts.sentenceIndex ?? undefined,
+    score,
+  });
+
+/** Режим преподавателя: группы, ученики и тот же банк заданий PracticeTask. */
+export type TeacherGroup = {
+  id: number;
+  name: string;
+  student_count: number;
+  task_count: number;
+};
+
+export type TeacherStudent = {
+  id: number;
+  callsign: string;
+  display_name: string;
+  xp?: number;
+};
+
+export type TeacherTaskStudent = Pick<TeacherStudent, 'id' | 'callsign' | 'display_name'>;
+
+/** Обычная карточка задания плюс ученик и список его групп. */
+export type TeacherTask = PracticeTask & {
+  student: TeacherTaskStudent;
+  group_ids: number[];
+};
+
+export type TeacherOverviewStudent = {
+  id: number;
+  callsign: string;
+  display_name: string;
+  tasks: number;
+  complete: number;
+  pct: number;
+  attempts: number;
+  good_total: number;
+  need_total: number;
+};
+
+export type TeacherOverview = {
+  students: number;
+  tasks: number;
+  complete: number;
+  avg_pct: number;
+  attempts: number;
+  good_total: number;
+  need_total: number;
+  by_student: TeacherOverviewStudent[];
+};
+
+export const teacherGroups = () =>
+  apiGet<{ groups: TeacherGroup[] }>('/api/teacher/groups');
+
+export const teacherCreateGroup = (name: string) =>
+  apiPost<TeacherGroup>('/api/teacher/groups', { name });
+
+export const teacherRenameGroup = (id: number, name: string) =>
+  apiRequest<TeacherGroup>(`/api/teacher/groups/${id}`, { method: 'PATCH', body: { name } });
+
+export const teacherDeleteGroup = (id: number) =>
+  apiRequest<{ ok: boolean }>(`/api/teacher/groups/${id}`, { method: 'DELETE' });
+
+export const teacherStudents = () =>
+  apiGet<{ students: TeacherStudent[] }>('/api/teacher/students');
+
+export const teacherGroupStudents = (groupId: number) =>
+  apiGet<{ students: TeacherStudent[] }>(`/api/teacher/groups/${groupId}/students`);
+
+export const teacherAddStudent = (groupId: number, pilotId: number) =>
+  apiPost<{ ok: boolean; students: TeacherStudent[] }>(
+    `/api/teacher/groups/${groupId}/members`,
+    { pilot_id: pilotId },
+  );
+
+export const teacherRemoveStudent = (groupId: number, pilotId: number) =>
+  apiRequest<{ ok: boolean }>(
+    `/api/teacher/groups/${groupId}/members/${pilotId}`,
+    { method: 'DELETE' },
+  );
+
+const teacherScope = (groupId?: number) =>
+  groupId === undefined ? '' : `?group_id=${groupId}`;
+
+export const teacherTasks = (groupId?: number) =>
+  apiGet<{ tasks: TeacherTask[] }>(`/api/teacher/tasks${teacherScope(groupId)}`);
+
+export const teacherOverview = (groupId?: number) =>
+  apiGet<TeacherOverview>(`/api/teacher/overview${teacherScope(groupId)}`);

@@ -1,11 +1,17 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '../auth/AuthContext';
+import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
+
+type Nav = NativeStackNavigationProp<RootStack, 'Tabs'>;
 
 export function ProfileScreen() {
   const { pilot, signOut } = useAuth();
+  const navigation = useNavigation<Nav>();
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -24,6 +30,16 @@ export function ProfileScreen() {
             <Text style={styles.xpLabel}>XP в общей системе</Text>
           </View>
         </View>
+
+        {pilot?.is_teacher ? (
+          <Pressable
+            style={styles.teacherCard}
+            onPress={() => navigation.navigate('TeacherHome')}
+          >
+            <Text style={styles.teacherLabel}>РЕЖИМ ПРЕПОДАВАТЕЛЯ</Text>
+            <Text style={styles.teacherText}>Группы, задания и прогресс учеников →</Text>
+          </Pressable>
+        ) : null}
 
         <Text style={styles.note}>
           Право доступа и подписка проверяются на сервере. Здесь нет локального
@@ -55,6 +71,16 @@ const styles = StyleSheet.create({
   xp: { flexDirection: 'row', alignItems: 'baseline', gap: gap.small, marginTop: gap.large },
   xpValue: { color: colors.text, fontSize: 34, fontWeight: '700' },
   xpLabel: { color: colors.muted, fontSize: font.caption },
+  teacherCard: {
+    backgroundColor: colors.accentDark,
+    borderColor: colors.accent,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginTop: gap.medium,
+    padding: gap.medium,
+  },
+  teacherLabel: { color: colors.accent, fontSize: font.body, fontWeight: '700', letterSpacing: 1 },
+  teacherText: { color: colors.text, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
   note: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: gap.large },
   button: {
     borderColor: colors.danger,

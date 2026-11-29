@@ -20,6 +20,14 @@
 
 `DEV_PILOTS` — список call sign или id через запятую; по умолчанию `George Orwell`. `developer_callsign()` в `backend/app/pilots.py`; в `PilotOut` и в ответе `/api/english/cefr/levels` приходит `is_developer`/`developer`.
 
+### Активность
+
+| Эндпоинт | Что даёт мобильному |
+| --- | --- |
+| `GET /api/portal/stats` | `ours`/`mt`/`merged`: `activity[[date,count]]` за 365 дней, `both{date:[ST,MT]}`, `streak`, `tests`, `pbs`, `xp`, `level`; источник календаря на «Сегодня» |
+
+Экран `ActivityScreen` рисует `merged.activity` неделями по 7 дней, подписывает месяцы и показывает по нажатию число подходов и разложение по Star Typing / Monkeytype. Отдельного экрана набора текста нет: тепловая карта берётся готовой с сервера.
+
 ### Словарь, CEFR, грамматика
 
 | Эндпоинт | Что даёт мобильному |
@@ -72,14 +80,14 @@
 
 | Эндпоинт | Что даёт мобильному |
 | --- | --- |
-| `POST /api/english/practice/tasks` | `{title, note, pilot_id?, set_id, word_ids[], goal 1…20, deadline}`; без `pilot_id` — задание себе |
+| `POST /api/english/practice/tasks` | `{title, note, pilot_id?, set_id, items[], goal 1…20, deadline}`; без `pilot_id` — задание себе. Поле `word_ids` сохраняется для старых клиентов |
 | `GET /api/english/practice/tasks` | список; поле `role`: `own`/`created`/`assigned` |
-| `GET /api/english/practice/tasks/{id}` | карточка: `words[{word_id,word,good,attempts,done}]`, `goal`, `deadline`, `good_total`, `need_total`, `pct`, `complete` |
+| `GET /api/english/practice/tasks/{id}` | карточка: `items[{key,type,word_id,sentence_index,label,good,attempts,done}]`,legacy `words[]`, `total_items`, `done_items`, `goal`, `deadline`, `good_total`, `need_total`, `pct`, `complete` |
 | `PUT /api/english/practice/tasks/{id}` | редактирование (только автор) |
 | `DELETE /api/english/practice/tasks/{id}` | удаление (только автор) |
-| `POST /api/english/practice/tasks/{id}/attempt` | `{word_id, score}`; `counted=true` только при `score ≥ 80`; ведёт счётчик, **не начисляет XP** |
+| `POST /api/english/practice/tasks/{id}/attempt` | `{word_id, item_key, sentence_index, score}`; `counted=true` только при `score ≥ 80`; ведёт счётчик, **не начисляет XP** |
 
-Таблицы `PracticeTask`/`PracticeRep`. Ограничение: слово должно быть в задании; видеть задание могут автор и адресат.
+Слот качества — отдельная запись на слово и на каждое предложение с ним. Ключи: `w:{id}`, `s:{id}:{index}`, `wh:{id}`, `cefr:{level}:{id}`, `grammar:{unit}:{id}`, `verb:{lemma}:{label}`. Уникальность повторения — `(task_id, pilot_id, item_key)`; таблицы `PracticeTask`/`PracticeRep`, старый SQLite-индекс пересобран миграцией. Видеть задание могут автор и адресат.
 
 ### Книги: загрузка и чтение (общая полка)
 
@@ -95,6 +103,16 @@
 | `DELETE /api/library/{id}` | убрать книгу с полки; приватный текст без других владельцев удаляется полностью |
 
 Мобильные экраны: `BooksScreen` (`expo-document-picker`, выбор языка, загрузка, полка) и `BookReaderScreen`. Ридер режет `body` на страницы по ~1200 символов с сохранением абзацев, показывает номер страницы и процент, озвучивает страницу через `expo-speech` с локалью языка, кнопки «← НАЗАД / ДАЛЬШЕ →» пишут позицию на сервер. Файлы и книги не копируются в репозиторий клиента.
+
+### Цитаты и свободный каталог
+
+| Эндпоинт | Что даёт мобильному |
+| --- | --- |
+| `GET /api/quotes/daily?lang=&refresh=` | цитата дня с текстом, автором, языком, источником и лицензией; Wikiquote, fallback ZenQuotes; без ключей в телефоне |
+| `GET /api/catalog/gutenberg/popular\|search\|cefr` | каталог Project Gutenberg через сервер; при недоступности оригинала используется зеркало GITenberg |
+| `POST /api/catalog/gutenberg/import` | сервер сам скачивает книгу и кладёт на общую полку; телефон только выбирает `gutenberg_id` |
+
+Экран `FreeBooksScreen` работает с каталогом, `QuotesScreen` — с лентой цитат.
 
 ## Нужно добавить для полного брифа
 
@@ -113,7 +131,7 @@
 ### P1 · Мессенджер, цитаты, песни, подписка
 
 - `POST /api/notifications/quote` — отправить цитату с переводом, пояснением и ссылкой на урок; напоминание о дедлайне. Транспорт (Telegram или другой) и ключ — отдельный сервис, Go допускается.
-- `GET /api/quotes/daily`, `POST /api/quotes/{id}/notes`, `GET /api/quotes/{id}/share` — лента, заметки, шаринг.
+- `POST /api/quotes/{id}/notes`, `GET /api/quotes/{id}/share` — заметки и шаринг; сама лента `/api/quotes/daily` уже работает.
 - `GET /api/lyrics/search?q=…`, `GET /api/lyrics/{id}` — текст и перевод, прослушивание трека; нужен лицензированный провайдер.
 - `GET /api/entitlements/me` — флаги доступа/подписки, чтобы телефон не решал это локально. Сейчас права открытия контента уже приходят с сервера, подписка ещё нет.
 - `POST /api/sync/events`, `GET /api/sync/state` — очередь офлайн-событий и состояние прогресса.

@@ -1,0 +1,129 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { colors, gap, type as font } from '../theme';
+
+/** Одинаковый набор пунктов на «Сегодня» и в «Учить». */
+export type LearnMenuTarget =
+  | { screen: 'Scanner'; params: { word?: string } }
+  | { screen: 'Warehouse' }
+  | { screen: 'Books' }
+  | { screen: 'Grammar' }
+  | { screen: 'Verbs' }
+  | { screen: 'Sets'; params: { mode: 'cefr' | 'frequency' } };
+
+export const LEARN_MENU: Array<{
+  id: string;
+  icon: string;
+  label: string;
+  hint: string;
+  target: LearnMenuTarget;
+}> = [
+  {
+    id: 'search',
+    icon: '🔍',
+    label: 'Найти слово',
+    hint: 'Карточка слова: перевод, примеры, произношение и озвучка.',
+    target: { screen: 'Scanner', params: {} },
+  },
+  {
+    id: 'warehouse',
+    icon: '🗄️',
+    label: 'Склад слов',
+    hint: 'Качественные повторения, цель 5/10/15/20 и подсказка по удержанию.',
+    target: { screen: 'Warehouse' },
+  },
+  {
+    id: 'books',
+    icon: '📖',
+    label: 'Книги',
+    hint: 'Свои книги и свободный каталог — читайте, слушайте и проверяйте чтение.',
+    target: { screen: 'Books' },
+  },
+  {
+    id: 'grammar',
+    icon: '✍️',
+    label: 'Грамматика',
+    hint: '251 урок Мёрфи с теорией, таблицами и упражнениями.',
+    target: { screen: 'Grammar' },
+  },
+  {
+    id: 'verbs',
+    icon: '🔧',
+    label: 'Склонение глаголов',
+    hint: '12 времён с примерами и проверкой произношения каждой формы.',
+    target: { screen: 'Verbs' },
+  },
+  {
+    id: 'cefr',
+    icon: '🎓',
+    label: 'Наборы слов A1 — C2',
+    hint: 'Восемь уровней: каждый следующий открывается на 80% предыдущего.',
+    target: { screen: 'Sets', params: { mode: 'cefr' } },
+  },
+  {
+    id: 'frequency',
+    icon: '🔤',
+    label: 'Другие наборы слов',
+    hint: 'Частотные наборы: от тысячи самых нужных слов до dev-interview.',
+    target: { screen: 'Sets', params: { mode: 'frequency' } },
+  },
+];
+
+export function MenuCard({
+  icon,
+  label,
+  hint,
+  onPress,
+}: {
+  icon: string;
+  label: string;
+  hint: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable style={styles.item} onPress={onPress}>
+      <Text style={styles.icon}>{icon}</Text>
+      <View style={styles.itemText}>
+        <Text style={styles.itemTitle}>{label}</Text>
+        <Text style={styles.hint}>{hint}</Text>
+      </View>
+      <Text style={styles.arrow}>→</Text>
+    </Pressable>
+  );
+}
+
+export function LearnMenu({ onOpen }: { onOpen: (target: LearnMenuTarget) => void }) {
+  return (
+    <>
+      {LEARN_MENU.map((item) => (
+        <MenuCard
+          key={item.id}
+          icon={item.icon}
+          label={item.label}
+          hint={item.hint}
+          onPress={() => onOpen(item.target)}
+        />
+      ))}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  item: {
+    backgroundColor: colors.card,
+    borderColor: colors.line,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: gap.medium,
+    marginBottom: gap.medium,
+    paddingHorizontal: gap.medium,
+    paddingVertical: 16,
+  },
+  icon: { fontSize: 26 },
+  itemText: { flex: 1, flexShrink: 1 },
+  itemTitle: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
+  hint: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
+  arrow: { color: colors.accent, fontSize: font.heading, fontWeight: '700' },
+});

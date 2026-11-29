@@ -105,7 +105,11 @@ export function PlanScreen() {
         ) : null}
 
         {shown.map((task) => {
-          const pct = Math.min(100, Math.round((task.good_total / Math.max(1, task.need_total)) * 100));
+          const pct = Math.min(
+            100,
+            Math.round(task.pct ?? (100 * task.done_items) / Math.max(1, task.total_items)),
+          );
+          const attempts = (task.items ?? []).reduce((sum, item) => sum + (item.attempts || 0), 0);
           return (
             <Pressable
               key={task.id}
@@ -114,7 +118,10 @@ export function PlanScreen() {
             >
               <View style={styles.cardHead}>
                 <Text style={styles.cardTitle}>{task.title}</Text>
-                <Text style={styles.arrow}>→</Text>
+                <View style={styles.headRight}>
+                  {task.complete ? <Text style={styles.badge}>✓ ВЫПОЛНЕНО</Text> : null}
+                  <Text style={styles.arrow}>→</Text>
+                </View>
               </View>
               <Text style={styles.meta}>
                 {ROLE[task.role]} · {task.done_words}/{task.total_words} слов
@@ -125,8 +132,10 @@ export function PlanScreen() {
                 <View style={[styles.fill, { width: `${pct}%` }]} />
               </View>
               <Text style={styles.progress}>
-                Качество: {task.good_total}/{task.need_total} · цель {task.goal} на слово
-                {task.complete ? ' · готово' : ''}
+                Готово: {pct}% · попыток {attempts}
+              </Text>
+              <Text style={styles.progress}>
+                Качество: {task.good_total}/{task.need_total} · цель {task.goal} на слот
               </Text>
             </Pressable>
           );
@@ -179,6 +188,17 @@ const styles = StyleSheet.create({
   },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: gap.small },
   cardTitle: { color: colors.text, fontSize: font.heading, fontWeight: '700', flexShrink: 1 },
+  headRight: { alignItems: 'center', flexDirection: 'row', gap: gap.small },
+  badge: {
+    backgroundColor: colors.accentDark,
+    borderRadius: 8,
+    color: colors.accent,
+    fontSize: 11,
+    fontWeight: '700',
+    overflow: 'hidden',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
   arrow: { color: colors.accent, fontSize: font.heading },
   meta: { color: colors.accent, fontSize: font.caption, marginTop: 6 },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
