@@ -130,6 +130,7 @@ export type WordDetail = {
   notes?: string[];
   guide?: string;
   known?: boolean;
+  worked?: boolean;
   wh_state?: string;
   sentences: Array<{ en: string; ru?: string; context?: string; context_ru?: string }>;
 };
@@ -177,6 +178,7 @@ export type GrammarLessonRow = {
   summary?: string;
   theory_count: number;
   exercise_count: number;
+  worked?: boolean;
 };
 
 export type GrammarLesson = {
@@ -187,11 +189,12 @@ export type GrammarLesson = {
   title: string;
   en?: string;
   summary?: string;
+  worked?: boolean;
   can_do?: string[];
   theory?: Array<{ h?: string; p?: string; formula?: string; table?: { head?: string[]; rows?: string[][] } }>;
   examples?: Array<{ en: string; ru?: string }>;
   traps?: Array<{ bad: string; good: string; why?: string }>;
-  exercises?: Array<{ id?: string; type: string; q: string; options?: string[]; a: number | string[]; why?: string }>;
+  exercises?: Array<{ id?: string; type: string; q: string; options?: string[]; a: number | string[]; why?: string; worked?: boolean }>;
   vocabulary?: Array<{ id?: number; word?: string; slug?: string; ru?: string; translation?: string }>;
 };
 
@@ -206,6 +209,7 @@ export type VerbSummary = {
   cefr?: string;
   rank?: number;
   irregular?: boolean;
+  worked?: boolean;
 };
 
 export type VerbTense = {
@@ -467,22 +471,28 @@ export const contentGrammarLesson = (code: string | null, id: string) =>
     ? apiGet<GrammarLesson>(`${languageBase(code)}/grammar/lessons/${encodeURIComponent(id)}`)
     : grammarLesson(id);
 
+export type GrammarVerdict = {
+  correct: boolean;
+  score: number;
+  feedback: string;
+  correct_answer: string | null | string;
+  answers: string[];
+};
+
+/** Проверку и отметку «проработано» всегда делает сервер, включая английский. */
 export const grammarCheck = (
   code: string,
   lessonId: string,
   drillId: string,
   answer: string,
 ) =>
-  apiRequest<{
-    correct: boolean;
-    score: number;
-    feedback: string;
-    correct_answer: string | null;
-    answers: string[];
-  }>(`${languageBase(code)}/grammar/check`, {
-    method: 'POST',
-    body: { lesson_id: lessonId, drill_id: drillId, answer },
-  });
+  apiRequest<GrammarVerdict>(
+    pluginLanguage(code) ? `${languageBase(code)}/grammar/check` : '/api/english/grammar/check',
+    {
+      method: 'POST',
+      body: { lesson_id: lessonId, drill_id: drillId, answer },
+    },
+  );
 
 /** Серверное распознавание речи: тот же Vosk и та же оценка, что в десктопе. */
 export type AsrStatus = {
@@ -695,6 +705,7 @@ export type SetWordRow = {
   ipa?: string;
   rank?: number;
   known?: boolean;
+  worked?: boolean;
 };
 
 export const setWords = (
@@ -976,3 +987,42 @@ export const teacherTasks = (groupId?: number) =>
 
 export const teacherOverview = (groupId?: number) =>
   apiGet<TeacherOverview>(`/api/teacher/overview${teacherScope(groupId)}`);
+
+export type CoverageKind = {
+  total: number;
+  assigned: number;
+  worked: number;
+  assign_pct: number;
+  work_pct: number;
+};
+
+export type CourseCoverage = {
+  system: 'cefr' | 'frequency';
+  ref: string;
+  language: string;
+  student: { id: number; callsign: string };
+  by_kind: Record<'word' | 'verb' | 'lesson' | 'exercise', CoverageKind>;
+  missing_assigned: string[];
+  missing_worked: string[];
+  events: Array<{ task_id: number; kind: string; detail: string; created_at: string }>;
+  error?: string;
+};
+
+export const teacherCoverage = (params: {
+  system: 'cefr' | 'frequency';
+  ref: string;
+  language: string;
+  groupId?: number | null;
+  studentId?: number | null;
+}) => {
+  const qs = new URLSearchParams({ system: params.system, ref: params.ref, language: params.language });
+  if (params.groupId) qs.set('group_id', String(params.groupId));
+  if (params.studentId) qs.set('student_id', String(params.studentId));
+  return apiGet<CourseCoverage>(`/api/teacher/coverage?${qs.toString()}`);
+};
+
+export const practiceTaskEvents = (taskId: number) =>
+  apiGet<{
+    task_id: number;
+    events: Array<{ kind: string; actor_id: number | null; detail: string; created_at: string }>;
+  }>(`/api/english/practice/tasks/${taskId}/events`);

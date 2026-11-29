@@ -33,4 +33,5 @@ export type RootStack = {
   TeacherHome: undefined;
   TeacherGroup: { id: number; name?: string };
   TeacherProgress: { groupId?: number } | undefined;
+  TeacherCoverage: undefined;
 };

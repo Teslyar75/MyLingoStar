@@ -90,6 +90,7 @@ export function GrammarScreen() {
                 <Text style={styles.lessonMeta}>
                   {lesson.theory_count} блока теории · {lesson.exercise_count} упражнений
                 </Text>
+                {lesson.worked ? <Text style={styles.worked}>✓ {t('Проработано')}</Text> : null}
               </Pressable>
             ))}
 
@@ -144,6 +145,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   lessonMeta: { color: colors.muted, fontSize: font.caption, marginTop: 8 },
+  worked: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   moreButton: {
     backgroundColor: colors.cardAlt,
     borderRadius: 12,

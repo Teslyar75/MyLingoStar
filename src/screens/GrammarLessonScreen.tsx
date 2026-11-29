@@ -20,7 +20,6 @@ type Props = NativeStackScreenProps<RootStack, 'GrammarLesson'>;
 export function GrammarLessonScreen({ route }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStack>>();
   const { learningLanguage, t } = useLanguage();
-  const isPlugin = !!learningLanguage && learningLanguage !== 'en';
   const { id, title } = route.params ?? { id: '', title: undefined };
   const [lesson, setLesson] = useState<GrammarLesson | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,16 +62,29 @@ export function GrammarLessonScreen({ route }: Props) {
   const optionIsCorrect = (option: string, index: number) =>
     Array.isArray(current?.a) ? current.a.includes(option) : index === current?.a;
 
-  /** Ответ проверяет движок языка плагина — с умлаутами, акцентами и «почему». */
+  /** Ответ сверяет сервер: он же ставит отметку «проработано» урока и упражнения. */
   const askServer = async (answer: string) => {
-    if (!isPlugin || !learningLanguage || !current?.id) return false;
+    if (!current?.id) return false;
     try {
-      const verdict = await grammarCheck(learningLanguage, lesson?.id ?? id, current.id, answer);
+      const verdict = await grammarCheck(learningLanguage ?? 'en', lesson?.id ?? id, current.id, answer);
       setCorrect(verdict.correct);
       setServerFeedback(
         verdict.feedback || (verdict.correct ? '' : `Правильно: ${verdict.correct_answer ?? verdict.answers[0] ?? ''}`),
       );
       setChecked(true);
+      if (verdict.correct) {
+        setLesson((prev) => {
+          if (!prev) return prev;
+          const exercises = (prev.exercises ?? []).map((ex, i) =>
+            i === step ? { ...ex, worked: true } : ex,
+          );
+          return {
+            ...prev,
+            exercises,
+            worked: prev.worked || exercises.every((ex) => ex.worked),
+          };
+        });
+      }
       return true;
     } catch {
       return false;
@@ -88,7 +100,7 @@ export function GrammarLessonScreen({ route }: Props) {
 
   const choose = async (index: number) => {
     const option = current?.options?.[index];
-    if (isPlugin && option !== undefined && (await askServer(option))) return;
+    if (option !== undefined && (await askServer(option))) return;
     if (typeof current?.a !== 'number') return;
     setCorrect(index === current.a);
     setChecked(true);
@@ -106,6 +118,7 @@ export function GrammarLessonScreen({ route }: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.eyebrow}>{lesson.level} · {lesson.module}</Text>
         <Text style={styles.title}>{lesson.title || title || `Урок ${lesson.n}`}</Text>
+        {lesson.worked ? <Text style={styles.worked}>✓ {t('Проработано')}</Text> : null}
         {lesson.summary ? <Text style={styles.lead}>{lesson.summary}</Text> : null}
 
         {(lesson.can_do ?? []).length ? (
@@ -180,6 +193,7 @@ export function GrammarLessonScreen({ route }: Props) {
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>
               Упражнение {step + 1} / {exercises.length}
+              {current.worked ? ` · ✓ ${t('Проработано')}` : ''}
             </Text>
             <Text style={styles.question}>{current.q}</Text>
 
@@ -243,6 +257,7 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: font.body, textAlign: 'center' },
   eyebrow: { color: colors.accent, fontSize: font.caption, fontWeight: '700', letterSpacing: 1 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700', marginTop: 6 },
+  worked: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   lead: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: 10, marginBottom: gap.large },
   card: {
     backgroundColor: colors.card,
