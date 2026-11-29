@@ -7,7 +7,8 @@ import {
 } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../i18n/T';
 
 import {
   asrCheck,

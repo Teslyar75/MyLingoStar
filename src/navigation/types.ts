@@ -9,6 +9,7 @@ export type RootTabs = {
 /** Полноэкранные экраны поверх вкладок: сканер, склад, уроки и задания. */
 export type RootStack = {
   Tabs: undefined;
+  LanguageSetup: undefined;
   Scanner: {
     word?: string;
     taskId?: number;

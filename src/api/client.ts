@@ -38,9 +38,31 @@ export type Pilot = {
   is_developer?: boolean;
   /** Роль преподавателя проверяется сервером, не локальным переключателем. */
   is_teacher?: boolean;
+  /** Активный язык обучения и язык интерфейса — решение сервера, не локальный флаг. */
+  learning_language?: string | null;
+  interface_language?: string | null;
 };
 
 export type AuthResponse = Pilot & { token: string };
+
+/** Язык обучения (из реестра плагинов) и язык интерфейса (из i18n сервиса). */
+export type LanguageOption = {
+  code: string;
+  name: string;
+  native_name: string;
+  /** Флаг страны — выбор языка одним нажатием. */
+  flag?: string;
+  available_sections?: string[];
+};
+
+export type LanguagesResponse = { languages: LanguageOption[] };
+
+export type UiDictionaryResponse = { code: string; strings: Record<string, string> };
+
+export type PilotLanguages = {
+  learning_language: string;
+  interface_language: string;
+};
 
 export type WordOfDay = {
   id: number;
@@ -284,6 +306,15 @@ export const register = (callsign: string, pin: string) =>
   apiPost<AuthResponse>('/api/pilots/register', { callsign, pin });
 
 export const currentPilot = () => apiGet<Pilot | null>('/api/pilots/me');
+
+/** Списки и словарь интерфейса приходят с сервера — в телефоне нет своей копии. */
+export const learnLanguages = () => apiGet<LanguagesResponse>('/api/languages');
+export const uiLanguages = () => apiGet<LanguagesResponse>('/api/ui-languages');
+export const uiDictionary = (code: string) =>
+  apiGet<UiDictionaryResponse>(`/api/i18n/${encodeURIComponent(code)}`);
+/** Оба выбора хранятся в профиле: выход из приложения их не сбрасывает. */
+export const setPilotLanguages = (body: PilotLanguages) =>
+  apiRequest<Pilot>('/api/pilots/me', { method: 'PATCH', body });
 export const wordOfDay = () => apiGet<WordOfDay>('/api/english/word-of-day');
 export const englishProgress = () => apiGet<EnglishProgress>('/api/english/progress');
 export const englishSets = () => apiGet<EnglishSet[]>('/api/english/sets');

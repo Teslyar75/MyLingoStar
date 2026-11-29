@@ -1,9 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '../auth/AuthContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
@@ -11,7 +13,11 @@ type Nav = NativeStackNavigationProp<RootStack, 'Tabs'>;
 
 export function ProfileScreen() {
   const { pilot, signOut } = useAuth();
+  const { learningLanguage, interfaceLanguage, learnOptions, uiOptions } = useLanguage();
   const navigation = useNavigation<Nav>();
+
+  const learnFlag = learnOptions.find((o) => o.code === learningLanguage)?.flag || '🌐';
+  const uiFlag = uiOptions.find((o) => o.code === interfaceLanguage)?.flag || '🌐';
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -31,13 +37,23 @@ export function ProfileScreen() {
           </View>
         </View>
 
+        <Pressable
+          style={styles.accentCard}
+          onPress={() => navigation.navigate('LanguageSetup')}
+        >
+          <Text style={styles.accentLabel}>ЯЗЫК ОБУЧЕНИЯ И ИНТЕРФЕЙС</Text>
+          <Text style={styles.accentText}>
+            {learnFlag} {learningLanguage || '—'} · {uiFlag} {interfaceLanguage || '—'} →
+          </Text>
+        </Pressable>
+
         {pilot?.is_teacher ? (
           <Pressable
-            style={styles.teacherCard}
+            style={styles.accentCard}
             onPress={() => navigation.navigate('TeacherHome')}
           >
-            <Text style={styles.teacherLabel}>РЕЖИМ ПРЕПОДАВАТЕЛЯ</Text>
-            <Text style={styles.teacherText}>Группы, задания и прогресс учеников →</Text>
+            <Text style={styles.accentLabel}>РЕЖИМ ПРЕПОДАВАТЕЛЯ</Text>
+            <Text style={styles.accentText}>Группы, задания и прогресс учеников →</Text>
           </Pressable>
         ) : null}
 
@@ -71,7 +87,7 @@ const styles = StyleSheet.create({
   xp: { flexDirection: 'row', alignItems: 'baseline', gap: gap.small, marginTop: gap.large },
   xpValue: { color: colors.text, fontSize: 34, fontWeight: '700' },
   xpLabel: { color: colors.muted, fontSize: font.caption },
-  teacherCard: {
+  accentCard: {
     backgroundColor: colors.accentDark,
     borderColor: colors.accent,
     borderRadius: 18,
@@ -79,8 +95,8 @@ const styles = StyleSheet.create({
     marginTop: gap.medium,
     padding: gap.medium,
   },
-  teacherLabel: { color: colors.accent, fontSize: font.body, fontWeight: '700', letterSpacing: 1 },
-  teacherText: { color: colors.text, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
+  accentLabel: { color: colors.accent, fontSize: font.body, fontWeight: '700', letterSpacing: 1 },
+  accentText: { color: colors.text, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
   note: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: gap.large },
   button: {
     borderColor: colors.danger,

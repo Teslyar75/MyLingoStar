@@ -2,7 +2,8 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MenuCard } from '../components/LearnMenu';
@@ -12,7 +13,7 @@ import type { RootStack, RootTabs } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
 type Nav = NativeStackNavigationProp<RootStack> & BottomTabNavigationProp<RootTabs>;
-type TodayTarget = 'word' | 'warehouse' | 'task' | 'activity';
+type TodayTarget = 'language' | 'word' | 'warehouse' | 'task' | 'activity';
 
 const TODAY_MENU: Array<{
   id: TodayTarget;
@@ -20,6 +21,12 @@ const TODAY_MENU: Array<{
   label: string;
   hint: string;
 }> = [
+  {
+    id: 'language',
+    icon: '🏳️',
+    label: 'Язык обучения и интерфейс',
+    hint: 'Выберите флагом язык в работе и язык интерфейса.',
+  },
   {
     id: 'word',
     icon: '🎯',
@@ -74,6 +81,9 @@ export function TodayScreen() {
 
   const open = (target: TodayTarget) => {
     switch (target) {
+      case 'language':
+        navigation.navigate('LanguageSetup');
+        break;
       case 'word':
         navigation.navigate('Scanner', dailyWord ? { word: dailyWord } : {});
         break;
