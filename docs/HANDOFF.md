@@ -108,7 +108,7 @@ Goal: отдельное мобильное приложение Star Typing с 
 - **Проверки:** сервер `pytest tests/test_language_learning.py tests/test_language_settings.py -q` — 11 passed; мобильный `npx tsc --noEmit` — чисто, `npm test -- --runInBand` — 3 passed. Живой Expo web: `de` → меню → наборы → слова → сканер → грамматика → урок → проверка ответа; `es/fr/it` проверены через API и browser fetch, консоль без ошибок.
 - **Живые данные плагинов:** `de` — 18 222 слова, 48 786 примеров, 68 уроков, 822 упражнения, 45 таблиц; `es/fr/it` — по 6 частотных наборов и 39/54/36 уроков. Разделы у всех: `words, cefr, frequency, reading, grammar, tables`.
 - **Пробелы контента плагинов:** нет IPA/audio/definitions/conjugation decks и Murphy-масштаба; RU-gloss coverage слабая (`es` 1149/18725, `fr` 3162/19044, `it` 737/16378); тематические наборы объявлены, но тегов нет; TTS только у `de`, ASR Vosk — только английский. Это ограничения источника, а не мобильного кода.
-- Ветки запушены: сервер `agent/pickle/set-words-i18n` (`4d57d18`, `ee1475a`) → PR [Wed_Star_Typing_Version#40](https://github.com/Teslyar75/Wed_Star_Typing_Version/pull/40); мобильный `agent/pickle/set-words-page` (`ca0a83f`) → PR [MyLingoStar#1](https://github.com/Teslyar75/MyLingoStar/pull/1). Оба PR **открыты, слияние не выполнялось**.
+- Ветки запушены: сервер `agent/pickle/set-words-i18n` → PR [Wed_Star_Typing_Version#40](https://github.com/Teslyar75/Wed_Star_Typing_Version/pull/40); мобильный `agent/pickle/set-words-page` → PR [MyLingoStar#1](https://github.com/Teslyar75/MyLingoStar/pull/1). Оба PR **открыты, слияние не выполнялось**.
 
 ## Решение по стеку (согласовано с пилотом)
 
@@ -163,7 +163,7 @@ Goal: отдельное мобильное приложение Star Typing с 
 
 ## Последнее
 
-- **Состояние на 30.11:** ветки `agent/pickle/set-words-i18n` (сервер, `ee1475a`) и `agent/pickle/set-words-page` (мобильный, `ca0a83f`) запушены, PR #40 и PR #1 открыты. Рабочие деревья чистые. Слияние **не выполнялось** — ждём явного указания пилота; после слияния повторить целевые тесты и `tsc`.
+- **Состояние на 30.11:** ветки `agent/pickle/set-words-i18n` (сервер) и `agent/pickle/set-words-page` (мобильный) запушены, PR #40 и PR #1 открыты. Рабочие деревья чистые. Слияние **не выполнялось** — ждём явного указания пилота; после слияния повторить целевые тесты и `tsc`.
 - **Оба проекта запушены (29.11, конец дня):** мобильный `https://github.com/Teslyar75/MyLingoStar`, ветка `main`, коммит `8715649` (LANG-01 в `main` — `250c411`); бэкенд `Wed_Star_Typing_Version`, ветка `master`, коммит `f9b51ec`. Бэкенд в этот репозиторий не переносился.
 - **Сервис преподавателя закончен и проверен живьём.** Сервер: `is_teacher` (разработчик — преподаватель), группы и участники, ограничение назначений своими учениками, `/api/teacher/tasks` и `/api/teacher/overview`; миграция колонок и таблиц, роутер зарегистрирован. Проверки: `py_compile`, `pytest tests/test_teacher_service.py tests/test_practice_items.py -q` — 8 passed; `npx tsc --noEmit` — чисто.
 - Живой прогон на стенде: Profile → «РЕЖИМ ПРЕПОДАВАТЕЛЯ» → группа «Проверка преподавателя» (2 ученика, 2 задания) → задание ученику → «ВЫПОЛНЕНО», «Готово: 100% · попыток 2 · качество 1/1»; сводка по ученикам: 2 ученика, 2 задания, 1 выполнено, 50% средний, 2 попытки, качество 1/2. Назначение постороннему пилоту сервером отклонено (403). Консоль браузера без ошибок.
