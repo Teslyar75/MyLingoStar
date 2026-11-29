@@ -5,7 +5,12 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View }
 import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { grammarLesson, type GrammarLesson } from '../api/client';
+import {
+  contentGrammarLesson,
+  grammarCheck,
+  type GrammarLesson,
+} from '../api/client';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
@@ -14,6 +19,8 @@ type Props = NativeStackScreenProps<RootStack, 'GrammarLesson'>;
 /** Урок Мёрфи на телефоне: теория блоками, затем упражнения по одному. */
 export function GrammarLessonScreen({ route }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStack>>();
+  const { learningLanguage, t } = useLanguage();
+  const isPlugin = !!learningLanguage && learningLanguage !== 'en';
   const { id, title } = route.params ?? { id: '', title: undefined };
   const [lesson, setLesson] = useState<GrammarLesson | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +28,7 @@ export function GrammarLessonScreen({ route }: Props) {
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState(false);
   const [correct, setCorrect] = useState(false);
+  const [serverFeedback, setServerFeedback] = useState('');
 
   useFocusEffect(
     useCallback(() => {
@@ -30,11 +38,12 @@ export function GrammarLessonScreen({ route }: Props) {
       setStep(0);
       setTyped('');
       setChecked(false);
-      void grammarLesson(id)
+      setServerFeedback('');
+      void contentGrammarLesson(learningLanguage, id)
         .then((data) => { if (alive) setLesson(data); })
-        .catch(() => { if (alive) setError('Урок не загрузился. Проверьте связь с сервером.'); });
+        .catch(() => { if (alive) setError(t('Урок не загрузился. Проверьте связь с сервером.')); });
       return () => { alive = false; };
-    }, [id]),
+    }, [id, learningLanguage, t]),
   );
 
   if (!lesson) {
@@ -51,14 +60,35 @@ export function GrammarLessonScreen({ route }: Props) {
   const current = exercises[step];
   const answers = current ? (Array.isArray(current.a) ? current.a : []) : [];
   const correctText = answers[0] ?? (typeof current?.a === 'number' ? current.options?.[current.a] ?? '' : '');
+  const optionIsCorrect = (option: string, index: number) =>
+    Array.isArray(current?.a) ? current.a.includes(option) : index === current?.a;
 
-  const checkTyped = () => {
+  /** Ответ проверяет движок языка плагина — с умлаутами, акцентами и «почему». */
+  const askServer = async (answer: string) => {
+    if (!isPlugin || !learningLanguage || !current?.id) return false;
+    try {
+      const verdict = await grammarCheck(learningLanguage, lesson?.id ?? id, current.id, answer);
+      setCorrect(verdict.correct);
+      setServerFeedback(
+        verdict.feedback || (verdict.correct ? '' : `Правильно: ${verdict.correct_answer ?? verdict.answers[0] ?? ''}`),
+      );
+      setChecked(true);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const checkTyped = async () => {
+    if (await askServer(typed.trim())) return;
     const value = typed.trim().toLowerCase();
     setCorrect(answers.some((a) => a.trim().toLowerCase() === value));
     setChecked(true);
   };
 
-  const choose = (index: number) => {
+  const choose = async (index: number) => {
+    const option = current?.options?.[index];
+    if (isPlugin && option !== undefined && (await askServer(option))) return;
     if (typeof current?.a !== 'number') return;
     setCorrect(index === current.a);
     setChecked(true);
@@ -68,6 +98,7 @@ export function GrammarLessonScreen({ route }: Props) {
     setStep((s) => Math.min(s + 1, exercises.length - 1));
     setTyped('');
     setChecked(false);
+    setServerFeedback('');
   };
 
   return (
@@ -157,7 +188,7 @@ export function GrammarLessonScreen({ route }: Props) {
                 {current.options.map((option, i) => (
                   <Pressable
                     key={i}
-                    style={[styles.option, checked && i === current.a && styles.optionGood]}
+                    style={[styles.option, checked && optionIsCorrect(option, i) && styles.optionGood]}
                     onPress={() => choose(i)}
                   >
                     <Text style={styles.optionText}>{option}</Text>
@@ -183,9 +214,11 @@ export function GrammarLessonScreen({ route }: Props) {
             {checked ? (
               <View style={styles.feedback}>
                 <Text style={correct ? styles.good : styles.bad}>
-                  {correct ? 'Верно' : `Правильно: ${correctText}`}
+                  {correct ? 'Верно' : serverFeedback || `Правильно: ${correctText}`}
                 </Text>
-                {current.why ? <Text style={styles.muted}>{current.why}</Text> : null}
+                {current.why && current.why !== serverFeedback ? (
+                  <Text style={styles.muted}>{current.why}</Text>
+                ) : null}
               </View>
             ) : null}
 

@@ -8,7 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MenuCard } from '../components/LearnMenu';
 import { useAuth } from '../auth/AuthContext';
-import { practiceTasks, wordOfDay } from '../api/client';
+import { contentSetWords, contentSets, practiceTasks, wordOfDay } from '../api/client';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack, RootTabs } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
@@ -56,17 +57,28 @@ const TODAY_MENU: Array<{
 /** Главная — только пункты меню, каждый ведёт в свой раздел. */
 export function TodayScreen() {
   const { pilot } = useAuth();
+  const { learningLanguage, learnOptions } = useLanguage();
+  const sections = learnOptions.find((option) => option.code === learningLanguage)?.available_sections;
   const navigation = useNavigation<Nav>();
   const [dailyWord, setDailyWord] = useState<string | null>(null);
   const [taskCount, setTaskCount] = useState<number | null>(null);
 
   useEffect(() => {
     let alive = true;
-    void wordOfDay()
+    /** Для языков плагина слово дня берём из первого реального частотного набора. */
+    const load = learningLanguage && learningLanguage !== 'en'
+      ? contentSets(learningLanguage)
+          .then(async (sets) => {
+            if (!sets.length) return null;
+            return contentSetWords(learningLanguage, sets[0].id, { limit: 1 });
+          })
+          .then((data) => ({ word: data?.items?.[0]?.word ?? '' }))
+      : wordOfDay();
+    void load
       .then((data) => { if (alive) setDailyWord(data.word || null); })
-      .catch(() => { /* без сети меню всё равно работает */ });
+      .catch(() => { if (alive) setDailyWord(null); });
     return () => { alive = false; };
-  }, []);
+  }, [learningLanguage]);
 
   /** Корзина заданий обновляется и после возвращения из «Плана». */
   useFocusEffect(
@@ -110,7 +122,10 @@ export function TodayScreen() {
           Привет, {pilot?.display_name || pilot?.callsign || 'пилот'}!
         </Text>
 
-        {TODAY_MENU.map((item) => {
+        {TODAY_MENU.filter((item) => {
+          if (item.id === 'warehouse' && sections && !sections.includes('warehouse')) return false;
+          return true;
+        }).map((item) => {
           const hint = item.id === 'word' && dailyWord
             ? `Сегодня: ${dailyWord}. ${item.hint}`
             : item.id === 'task' && taskCount !== null

@@ -22,6 +22,7 @@ export type RootStack = {
   Warehouse: undefined;
   Activity: undefined;
   Sets: { mode: 'cefr' | 'frequency' };
+  SetWords: { id: string; title?: string };
   Verbs: undefined;
   VerbDetail: { lemma: string };
   Books: undefined;

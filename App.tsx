@@ -22,6 +22,7 @@ import { PlanScreen } from './src/screens/PlanScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { QuotesScreen } from './src/screens/QuotesScreen';
 import { ScannerScreen } from './src/screens/ScannerScreen';
+import { SetWordsScreen } from './src/screens/SetWordsScreen';
 import { SetsScreen } from './src/screens/SetsScreen';
 import { TaskDetailScreen } from './src/screens/TaskDetailScreen';
 import { TaskEditorScreen } from './src/screens/TaskEditorScreen';
@@ -75,7 +76,7 @@ const screenOptions = {
 
 function Root() {
   const { ready, pilot } = useAuth();
-  const { ready: languageReady, needsSetup, t } = useLanguage();
+  const { ready: languageReady, needsSetup, t, learningLanguage } = useLanguage();
   if (!ready || !languageReady) {
     return (
       <View style={styles.loading}>
@@ -94,13 +95,24 @@ function Root() {
       <Stack.Screen name="Warehouse" component={WarehouseScreen} options={{ title: t('Склад') }} />
       <Stack.Screen name="Activity" component={ActivityScreen} options={{ title: t('Активность') }} />
       <Stack.Screen name="Sets" component={SetsScreen} options={{ title: t('Наборы слов') }} />
+      <Stack.Screen name="SetWords" component={SetWordsScreen} options={{ title: t('Слова набора') }} />
       <Stack.Screen name="Verbs" component={VerbScreen} options={{ title: t('Склонение глаголов') }} />
       <Stack.Screen name="VerbDetail" component={VerbDetailScreen} options={{ title: t('Глагол') }} />
       <Stack.Screen name="Books" component={BooksScreen} options={{ title: t('Книги') }} />
       <Stack.Screen name="FreeBooks" component={FreeBooksScreen} options={{ title: t('Свободные книги') }} />
       <Stack.Screen name="BookReader" component={BookReaderScreen} options={{ title: t('Чтение') }} />
       <Stack.Screen name="Grammar" component={GrammarScreen} options={{ title: t('Грамматика') }} />
-      <Stack.Screen name="GrammarLesson" component={GrammarLessonScreen} options={{ title: t('Урок Мёрфи') }} />
+      <Stack.Screen
+        name="GrammarLesson"
+        component={GrammarLessonScreen}
+        options={{
+          title: t(
+            learningLanguage && learningLanguage !== 'en'
+              ? 'Грамматика языка'
+              : 'Урок Мёрфи',
+          ),
+        }}
+      />
       <Stack.Screen name="TaskDetail" component={TaskDetailScreen} options={{ title: t('Задание') }} />
       <Stack.Screen name="TaskEditor" component={TaskEditorScreen} options={{ title: t('Конструктор заданий') }} />
       <Stack.Screen name="TeacherHome" component={TeacherHomeScreen} options={{ title: t('Режим преподавателя') }} />

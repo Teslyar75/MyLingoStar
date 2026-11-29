@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useLanguage } from '../i18n/LanguageContext';
 import { Text } from '../i18n/T';
 
 import { colors, gap, type as font } from '../theme';
@@ -93,15 +94,43 @@ export function MenuCard({
   );
 }
 
-export function LearnMenu({ onOpen }: { onOpen: (target: LearnMenuTarget) => void }) {
+/** Разделы, которых у плагина нет, скрываются по данным сервера. */
+const REQUIRED_SECTION: Record<string, string> = {
+  search: 'words',
+  warehouse: 'warehouse',
+  books: 'books',
+  grammar: 'grammar',
+  verbs: 'verbs',
+  cefr: 'cefr',
+  frequency: 'frequency',
+};
+
+export function LearnMenu({
+  onOpen,
+  sections,
+}: {
+  onOpen: (target: LearnMenuTarget) => void;
+  sections?: string[] | null;
+}) {
+  const { t } = useLanguage();
+  const plugin = !!sections && !sections.includes('warehouse');
+  const pluginHint: Record<string, string> = {
+    grammar: 'Уроки с теорией, таблицами и упражнениями.',
+    cefr: 'Уровни от A1 до C2. Слова приходят из плагина выбранного языка.',
+    frequency: 'Частотные наборы выбранного языка. Слова приходят из плагина.',
+  };
+  const visible = LEARN_MENU.filter((item) => {
+    const required = REQUIRED_SECTION[item.id];
+    return !required || !sections || sections.includes(required);
+  });
   return (
     <>
-      {LEARN_MENU.map((item) => (
+      {visible.map((item) => (
         <MenuCard
           key={item.id}
           icon={item.icon}
           label={item.label}
-          hint={item.hint}
+          hint={plugin && pluginHint[item.id] ? t(pluginHint[item.id]) : item.hint}
           onPress={() => onOpen(item.target)}
         />
       ))}

@@ -191,7 +191,7 @@ export type GrammarLesson = {
   theory?: Array<{ h?: string; p?: string; formula?: string; table?: { head?: string[]; rows?: string[][] } }>;
   examples?: Array<{ en: string; ru?: string }>;
   traps?: Array<{ bad: string; good: string; why?: string }>;
-  exercises?: Array<{ type: string; q: string; options?: string[]; a: number | string[]; why?: string }>;
+  exercises?: Array<{ id?: string; type: string; q: string; options?: string[]; a: number | string[]; why?: string }>;
   vocabulary?: Array<{ id?: number; word?: string; slug?: string; ru?: string; translation?: string }>;
 };
 
@@ -390,6 +390,99 @@ export const englishVerb = (lemma: string) =>
   );
 export const wordById = (id: number) =>
   apiGet<WordDetail>(`/api/english/words/${id}`);
+
+/** Контент активного языка: en — родной сервис, остальные — плагины сервера. */
+export type LanguageProfile = {
+  code: string;
+  name: string;
+  native_name: string;
+  flag: string;
+  sections: string[];
+  counts: Record<string, number>;
+  glosses: Record<string, number>;
+};
+
+const pluginLanguage = (code?: string | null): code is string => !!code && code !== 'en';
+const languageBase = (code: string) => `/api/languages/${encodeURIComponent(code)}`;
+
+export const languageProfile = (code: string) =>
+  apiGet<LanguageProfile>(languageBase(code));
+
+export const contentSets = (code?: string | null) =>
+  pluginLanguage(code) ? apiGet<EnglishSet[]>(`${languageBase(code)}/sets`) : englishSets();
+
+export const contentCefrLevels = (code?: string | null) =>
+  pluginLanguage(code)
+    ? apiGet<{ total: number; known?: number; levels: CefrLevelRow[] }>(`${languageBase(code)}/cefr/levels`)
+    : englishCefrLevels();
+
+export const contentCefrLevel = (code: string | null, level: string, page = 0, pageSize = 24) =>
+  pluginLanguage(code)
+    ? apiGet<CefrLevelDetail>(
+        `${languageBase(code)}/cefr/${encodeURIComponent(level)}?page=${page}&page_size=${pageSize}`,
+      )
+    : englishCefrLevel(level, page, pageSize);
+
+export const contentSetWords = (
+  code: string | null,
+  setId: string,
+  opts: { q?: string; offset?: number; limit?: number } = {},
+) => {
+  if (!pluginLanguage(code)) return setWords(setId, opts);
+  const q = encodeURIComponent(opts.q ?? '');
+  const offset = opts.offset ?? 0;
+  const limit = opts.limit ?? 24;
+  return apiGet<{
+    set_id: string;
+    total: number;
+    offset: number;
+    items: SetWordRow[];
+    unlocked?: boolean;
+    hint?: string;
+  }>(`${languageBase(code)}/sets/${encodeURIComponent(setId)}?q=${q}&offset=${offset}&limit=${limit}`);
+};
+
+export const contentLookup = (code: string | null, q: string) =>
+  pluginLanguage(code)
+    ? apiGet<WordDetail>(`${languageBase(code)}/lookup?q=${encodeURIComponent(q.trim())}`)
+    : lookupWord(q);
+
+export const contentMarkKnown = (code: string | null, word: WordDetail) =>
+  pluginLanguage(code)
+    ? apiRequest<{ ok: boolean; known: boolean; wh_state: string }>(
+        `${languageBase(code)}/known`,
+        { method: 'POST', body: { slug: word.slug || word.word, known: !word.known } },
+      )
+    : markWordKnown(word.id, !word.known, word.my_tr ?? '');
+
+export const contentGrammarIndex = (code?: string | null) =>
+  pluginLanguage(code)
+    ? apiGet<{ total: number; levels: Array<string | { code: string }>; lessons: GrammarLessonRow[] }>(
+        `${languageBase(code)}/grammar/lessons`,
+      )
+    : grammarIndex();
+
+export const contentGrammarLesson = (code: string | null, id: string) =>
+  pluginLanguage(code)
+    ? apiGet<GrammarLesson>(`${languageBase(code)}/grammar/lessons/${encodeURIComponent(id)}`)
+    : grammarLesson(id);
+
+export const grammarCheck = (
+  code: string,
+  lessonId: string,
+  drillId: string,
+  answer: string,
+) =>
+  apiRequest<{
+    correct: boolean;
+    score: number;
+    feedback: string;
+    correct_answer: string | null;
+    answers: string[];
+  }>(`${languageBase(code)}/grammar/check`, {
+    method: 'POST',
+    body: { lesson_id: lessonId, drill_id: drillId, answer },
+  });
 
 /** Серверное распознавание речи: тот же Vosk и та же оценка, что в десктопе. */
 export type AsrStatus = {
