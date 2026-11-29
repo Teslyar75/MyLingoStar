@@ -4,7 +4,7 @@
  * и сменить язык — в работе всегда ровно один, выбранный сегодня.
  */
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, Text as NativeText } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { LanguageOption } from '../api/client';
@@ -35,10 +35,11 @@ function OptionList({
             style={[styles.option, active && styles.optionActive]}
           >
             <Text style={styles.flag}>{option.flag || '🌐'}</Text>
-            <Text style={[styles.optionName, active && styles.optionNameActive]}>
+            {/* Название языка — его собственное имя, его не переводим. */}
+            <NativeText style={[styles.optionName, active && styles.optionNameActive]}>
               {option.native_name || option.name}
-            </Text>
-            <Text style={styles.optionCode}>{option.code}</Text>
+            </NativeText>
+            <NativeText style={styles.optionCode}>{option.code}</NativeText>
           </Pressable>
         );
       })}
@@ -52,13 +53,16 @@ export function LanguageSetupScreen() {
     uiOptions,
     learningLanguage,
     interfaceLanguage,
+    preview,
     save,
     t,
   } = useLanguage();
   const [learn, setLearn] = useState(learningLanguage ?? '');
-  const [ui, setUi] = useState(interfaceLanguage ?? 'uk');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Язык интерфейса живёт в провайдере: тап флага сразу меняет все подписи,
+  // и «Продолжить» сохраняет ровно то, что пользователь видит на экране.
+  const ui = interfaceLanguage ?? 'uk';
 
   const onSave = async () => {
     if (!learn || !ui) {
@@ -94,7 +98,7 @@ export function LanguageSetupScreen() {
         <Text style={styles.hint}>
           Подписи, подсказки и объяснения будут на выбранном языке.
         </Text>
-        <OptionList options={uiOptions} value={ui} onPick={setUi} />
+        <OptionList options={uiOptions} value={ui} onPick={preview} />
 
         {error ? <Text style={styles.error}>{t(error)}</Text> : null}
         <Pressable style={styles.save} onPress={onSave} disabled={busy}>

@@ -26,6 +26,8 @@ type LanguageValue = {
   uiOptions: LanguageOption[];
   /** Перевод готовой фразы интерфейса; неизвестные строки остаются как есть. */
   t: (phrase: string) => string;
+  /** Немедленная смена языка по тапу флага — без записи на сервер. */
+  preview: (code: string) => void;
   save: (choice: PilotLanguages) => Promise<void>;
 };
 
@@ -81,13 +83,41 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     };
   }, [interfaceLanguage]);
 
+  /** Тап по флагу сразу переключает интерфейс: словарь подгружается, подписи меняются. */
+  const preview = useCallback((code: string) => {
+    setInterfaceLanguage(code);
+  }, []);
+
   const save = useCallback(async (choice: PilotLanguages) => {
     const updated = await setPilotLanguages(choice);
     setLearningLanguage(updated.learning_language ?? choice.learning_language);
     setInterfaceLanguage(updated.interface_language ?? choice.interface_language);
   }, []);
 
-  const t = useCallback((phrase: string) => dictionary[phrase] ?? phrase, [dictionary]);
+  // Составные строки («Сегодня: {слово}. {подсказка}») приходят одним ребёнком Text.
+  // Переводим по известным кускам, чтобы динамические значения не ломали перевод.
+  const keysByLength = useMemo(
+    () => Object.keys(dictionary).sort((a, b) => b.length - a.length),
+    [dictionary],
+  );
+
+  const t = useCallback((phrase: string) => {
+    if (dictionary[phrase]) return dictionary[phrase];
+    if (!phrase) return phrase;
+    let rest = phrase;
+    let out = '';
+    while (rest) {
+      const key = keysByLength.find((item) => rest.startsWith(item));
+      if (key) {
+        out += dictionary[key];
+        rest = rest.slice(key.length);
+      } else {
+        out += rest[0];
+        rest = rest.slice(1);
+      }
+    }
+    return out;
+  }, [dictionary, keysByLength]);
 
   const value = useMemo<LanguageValue>(
     () => ({
@@ -98,9 +128,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       learnOptions,
       uiOptions,
       t,
+      preview,
       save,
     }),
-    [ready, pilot, learningLanguage, interfaceLanguage, learnOptions, uiOptions, t, save],
+    [ready, pilot, learningLanguage, interfaceLanguage, learnOptions, uiOptions, t, preview, save],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
