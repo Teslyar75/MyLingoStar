@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { setWords as fetchSetWords, type SetWordRow } from '../api/client';
+import { contentSetWords, type SetWordRow } from '../api/client';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Text } from '../i18n/T';
 import type { RootStack } from '../navigation/types';
@@ -15,7 +15,7 @@ const PAGE_SIZE = 24;
 /** Отдельная страница выбранного набора: слова сразу перед глазами, без прокрутки списка наборов. */
 export function SetWordsScreen({ route, navigation }: Props) {
   const { id, title } = route.params;
-  const { t } = useLanguage();
+  const { t, learningLanguage } = useLanguage();
   const [words, setWords] = useState<SetWordRow[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -32,22 +32,22 @@ export function SetWordsScreen({ route, navigation }: Props) {
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    void fetchSetWords(id, { offset, limit: PAGE_SIZE })
+    void contentSetWords(learningLanguage, id, { offset, limit: PAGE_SIZE })
       .then((data) => {
         if (!alive) return;
         setWords((current) => (offset === 0 ? data.items ?? [] : [...current, ...data.items ?? []]));
         setTotal(data.total ?? 0);
-        setHint(data.unlocked === false ? data.hint || 'Набор ещё закрыт.' : null);
+        setHint(data.unlocked === false ? data.hint || t('Набор ещё закрыт.') : null);
         setError(null);
       })
       .catch((cause: unknown) => {
         if (alive) {
-          setError(cause instanceof Error ? cause.message : 'Не удалось загрузить слова набора.');
+          setError(cause instanceof Error ? cause.message : t('Не удалось загрузить слова набора.'));
         }
       })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [id, offset, reload]);
+  }, [id, offset, reload, learningLanguage, t]);
 
   return (
     <SafeAreaView style={styles.safe}>

@@ -7,12 +7,13 @@ import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-  lookupWord,
-  markWordKnown,
+  contentLookup,
+  contentMarkKnown,
   sendWordToReview,
   type WordDetail,
 } from '../api/client';
 import { PronunciationCheck } from '../components/PronunciationCheck';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
@@ -25,7 +26,13 @@ type Props = NativeStackScreenProps<RootStack, 'Scanner'>;
  * слово с транскрипцией, перевод, определение, примеры, озвучка, проверка речи
  * (слово или предложение с ним) и два действия — «знаю» и «в проверку».
  */
+const SPEECH_LOCALE: Record<string, string> = {
+  en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT',
+};
+
 export function ScannerScreen({ route }: Props) {
+  const { learningLanguage, t } = useLanguage();
+  const isPluginLanguage = !!learningLanguage && learningLanguage !== 'en';
   const initial = route.params?.word ?? '';
   const taskId = route.params?.taskId ?? null;
   const [query, setQuery] = useState(initial);
@@ -47,7 +54,7 @@ export function ScannerScreen({ route }: Props) {
     setStatus('');
     setHintIndex(null);
     try {
-      const found = await lookupWord(needle);
+      const found = await contentLookup(learningLanguage, needle);
       setWord(found);
       setQuery(found.word || needle);
     } catch {
@@ -56,7 +63,7 @@ export function ScannerScreen({ route }: Props) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [learningLanguage]);
 
   useFocusEffect(
     useCallback(() => {
@@ -67,7 +74,10 @@ export function ScannerScreen({ route }: Props) {
   const say = (text: string, slow = false) => {
     if (!text) return;
     try {
-      void Speech.speak(text, { language: 'en-US', rate: slow ? 0.6 : 1 });
+      void Speech.speak(text, {
+        language: SPEECH_LOCALE[learningLanguage ?? 'en'] ?? 'en-US',
+        rate: slow ? 0.6 : 1,
+      });
     } catch {
       setStatus('Озвучка недоступна на этом устройстве.');
     }
@@ -77,7 +87,7 @@ export function ScannerScreen({ route }: Props) {
     if (!word) return;
     const next = !word.known;
     try {
-      await markWordKnown(word.id, next, word.my_tr ?? '');
+      await contentMarkKnown(learningLanguage, { ...word, known: !next });
       setWord({ ...word, known: next });
       setStatus(next ? 'Отмечено как выученное.' : 'Снята отметка «знаю».');
     } catch {
@@ -87,6 +97,10 @@ export function ScannerScreen({ route }: Props) {
 
   const toReview = async () => {
     if (!word) return;
+    if (learningLanguage && learningLanguage !== 'en') {
+      setStatus(t('Склад пока доступен только для английского.'));
+      return;
+    }
     try {
       await sendWordToReview(word.id);
       setStatus('Слово отправлено в проверку.');
@@ -218,21 +232,29 @@ export function ScannerScreen({ route }: Props) {
                   </Text>
                 </Pressable>
                 <Pressable style={styles.action} onPress={() => void toReview()}>
-                  <Text style={styles.actionText}>В ПРОВЕРКУ</Text>
+                  <Text style={styles.actionText}>
+                    {isPluginLanguage ? t('СКЛАД ТОЛЬКО ДЛЯ EN') : 'В ПРОВЕРКУ'}
+                  </Text>
                 </Pressable>
               </View>
             </View>
 
-            <PronunciationCheck
-              word={word.word}
-              wordId={word.id}
-              translation={word.my_tr || word.translation || ''}
-              sentences={practiceSentences}
-              taskId={taskId}
-              practiceWordId={route.params?.practiceWordId ?? (taskId ? word.id : null)}
-              practiceItemKey={route.params?.itemKey}
-              practiceSentenceKeys={route.params?.sentenceKeys}
-            />
+            {isPluginLanguage ? (
+              <Text style={styles.hint}>
+                {t('Проверка произношения пока доступна только для английского.')}
+              </Text>
+            ) : (
+              <PronunciationCheck
+                word={word.word}
+                wordId={word.id}
+                translation={word.my_tr || word.translation || ''}
+                sentences={practiceSentences}
+                taskId={taskId}
+                practiceWordId={route.params?.practiceWordId ?? (taskId ? word.id : null)}
+                practiceItemKey={route.params?.itemKey}
+                practiceSentenceKeys={route.params?.sentenceKeys}
+              />
+            )}
 
             {word.sentences.length ? (
               <View style={styles.card}>

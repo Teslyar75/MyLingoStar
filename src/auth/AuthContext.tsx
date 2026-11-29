@@ -1,5 +1,5 @@
 /** Один аккаунт Star Typing на десктопе, в вебе и в телефоне. */
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import {
@@ -19,6 +19,8 @@ type AuthValue = {
   signIn: (callsign: string, pin: string) => Promise<void>;
   signUp: (callsign: string, pin: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Сервер уже сохранил выбор: обновляем локального пилота без повторного логина. */
+  updatePilot: (patch: Partial<Pilot>) => void;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -48,10 +50,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const updatePilot = useCallback((patch: Partial<Pilot>) => {
+    setPilot((current) => (current ? { ...current, ...patch } : current));
+  }, []);
+
   const value = useMemo<AuthValue>(
     () => ({
       pilot,
       ready,
+      updatePilot,
       signIn: async (callsign, pin) => {
         const auth: AuthResponse = await apiLogin(callsign, pin);
         await setToken(auth.token);
@@ -67,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPilot(null);
       },
     }),
-    [pilot, ready],
+    [pilot, ready, updatePilot],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

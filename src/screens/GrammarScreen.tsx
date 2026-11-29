@@ -5,7 +5,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { grammarIndex, type GrammarLessonRow } from '../api/client';
+import { contentGrammarIndex, type GrammarLessonRow } from '../api/client';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
@@ -14,6 +15,8 @@ type Nav = NativeStackNavigationProp<RootStack, 'Grammar'>;
 /** Отдельный раздел Мёрфи: уроки не смешиваются со словами и наборами. */
 export function GrammarScreen() {
   const navigation = useNavigation<Nav>();
+  const { learningLanguage, t } = useLanguage();
+  const plugin = !!learningLanguage && learningLanguage !== 'en';
   const [lessons, setLessons] = useState<GrammarLessonRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -24,18 +27,23 @@ export function GrammarScreen() {
     useCallback(() => {
       let alive = true;
       setLoading(true);
-      void grammarIndex()
+      void contentGrammarIndex(learningLanguage)
         .then((data) => {
           if (!alive) return;
           setLessons(data.lessons ?? []);
-          const levels = data.levels?.length ? data.levels : Array.from(new Set((data.lessons ?? []).map((x) => x.level)));
-          setLevel((current) => (current && levels.includes(current) ? current : levels[0] ?? ''));
+          const levels = (data.levels ?? []).map((item) =>
+            typeof item === 'string' ? item : item.code,
+          );
+          const available = levels.length
+            ? levels
+            : Array.from(new Set((data.lessons ?? []).map((x) => x.level)));
+          setLevel((current) => (current && available.includes(current) ? current : available[0] ?? ''));
           setError(null);
         })
-        .catch(() => { if (alive) setError('Не удалось загрузить уроки Мёрфи.'); })
+        .catch(() => { if (alive) setError(t('Не удалось загрузить уроки.')); })
         .finally(() => { if (alive) setLoading(false); });
       return () => { alive = false; };
-    }, []),
+    }, [learningLanguage, t]),
   );
 
   const levels = Array.from(new Set(lessons.map((lesson) => lesson.level).filter(Boolean)));
@@ -45,9 +53,9 @@ export function GrammarScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Грамматика Мёрфи</Text>
+        <Text style={styles.title}>{plugin ? t('Грамматика языка') : t('Грамматика Мёрфи')}</Text>
         <Text style={styles.lead}>
-          Уроки с теорией, таблицами и упражнениями. Слова и частотные наборы — в разделе «Учить».
+          {t('Уроки с теорией, таблицами и упражнениями. Слова и частотные наборы — в разделе «Учить».')}
         </Text>
 
         {error && <Text style={styles.error}>{error}</Text>}

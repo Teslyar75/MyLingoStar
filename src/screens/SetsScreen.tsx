@@ -5,13 +5,14 @@ import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-  englishCefrLevel,
-  englishCefrLevels,
-  englishSets,
+  contentCefrLevel,
+  contentCefrLevels,
+  contentSets,
   type CefrLevelDetail,
   type CefrLevelRow,
   type EnglishSet,
 } from '../api/client';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
@@ -23,6 +24,7 @@ const PAGE_SIZE = 24;
 export function SetsScreen({ route, navigation }: Props) {
   const mode: Mode = route.params?.mode === 'frequency' ? 'frequency' : 'cefr';
   const isCefr = mode === 'cefr';
+  const { learningLanguage } = useLanguage();
 
   const [levels, setLevels] = useState<CefrLevelRow[]>([]);
   const [level, setLevel] = useState<string | null>(null);
@@ -37,25 +39,25 @@ export function SetsScreen({ route, navigation }: Props) {
 
   useEffect(() => {
     let alive = true;
-    void englishSets()
+    void contentSets(learningLanguage)
       .then((rows) => { if (alive) setSets(rows); })
       .catch(() => { if (alive) setError('Не удалось загрузить наборы слов.'); });
-    void englishCefrLevels()
+    void contentCefrLevels(learningLanguage)
       .then((data) => { if (alive) setLevels(data.levels ?? []); })
       .catch(() => { if (alive) setLevels([]); });
     return () => { alive = false; };
-  }, []);
+  }, [learningLanguage]);
 
   useEffect(() => {
     if (!isCefr || !level) return;
     let alive = true;
     setCefrLoading(true);
-    void englishCefrLevel(level, page, PAGE_SIZE)
+    void contentCefrLevel(learningLanguage, level, page, PAGE_SIZE)
       .then((data) => { if (alive) { setDetail(data); setError(null); } })
       .catch(() => { if (alive) { setDetail(null); setError('Не удалось открыть уровень.'); } })
       .finally(() => { if (alive) setCefrLoading(false); });
     return () => { alive = false; };
-  }, [isCefr, level, page, reload]);
+  }, [isCefr, learningLanguage, level, page, reload]);
 
   const openCefr = useCallback((id: string) => {
     setLevel(id);
@@ -65,9 +67,14 @@ export function SetsScreen({ route, navigation }: Props) {
   }, []);
 
   const title = isCefr ? 'Наборы слов A1 — C2' : 'Другие наборы слов';
+  const plugin = learningLanguage && learningLanguage !== 'en';
   const hint = isCefr
-    ? 'Восемь уровней. Каждый следующий открывается на 80% предыдущего.'
-    : 'Частотные наборы идут своей цепочкой: 1000 → 3000 → 10000 → 20000 → dev-interview.';
+    ? plugin
+      ? 'Уровни от A1 до C2. Слова приходят из плагина выбранного языка.'
+      : 'Восемь уровней. Каждый следующий открывается на 80% предыдущего.'
+    : plugin
+      ? 'Частотные наборы выбранного языка. Слова приходят из плагина.'
+      : 'Частотные наборы идут своей цепочкой: 1000 → 3000 → 10000 → 20000 → dev-interview.';
 
   return (
     <SafeAreaView style={styles.safe}>

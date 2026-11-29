@@ -35,7 +35,7 @@ type LanguageValue = {
 const LanguageContext = createContext<LanguageValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const { pilot } = useAuth();
+  const { pilot, updatePilot } = useAuth();
   const [ready, setReady] = useState(false);
   const [learningLanguage, setLearningLanguage] = useState<string | null>(null);
   const [interfaceLanguage, setInterfaceLanguage] = useState<string | null>(null);
@@ -91,9 +91,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const save = useCallback(async (choice: PilotLanguages) => {
     const updated = await setPilotLanguages(choice);
-    setLearningLanguage(updated.learning_language ?? choice.learning_language);
-    setInterfaceLanguage(updated.interface_language ?? choice.interface_language);
-  }, []);
+    const learning = updated.learning_language ?? choice.learning_language;
+    const ui = updated.interface_language ?? choice.interface_language;
+    setLearningLanguage(learning);
+    setInterfaceLanguage(ui);
+    // Профиль в AuthContext тоже должен видеть новый выбор: иначе следующее
+    // переключение уйдёт на сервер со старым языком из pilot.
+    updatePilot({ learning_language: learning, interface_language: ui });
+  }, [updatePilot]);
 
   const keysByLength = useMemo(() => sortedKeys(dictionary), [dictionary]);
   const t = useCallback(

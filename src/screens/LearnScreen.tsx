@@ -5,6 +5,7 @@ import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LearnMenu, type LearnMenuTarget } from '../components/LearnMenu';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
@@ -13,6 +14,8 @@ type Nav = NativeStackNavigationProp<RootStack, 'Tabs'>;
 /** Учить — точка входа в шесть разделов; весь контент живёт за экранами. */
 export function LearnScreen() {
   const navigation = useNavigation<Nav>();
+  const { learningLanguage, learnOptions } = useLanguage();
+  const sections = learnOptions.find((option) => option.code === learningLanguage)?.available_sections;
 
   const open = (target: LearnMenuTarget) => {
     switch (target.screen) {
@@ -44,7 +47,7 @@ export function LearnScreen() {
         <Text style={styles.lead}>
           Выберите раздел. Слова, уровни и книги приходят из общего аккаунта.
         </Text>
-        <LearnMenu onOpen={open} />
+        <LearnMenu onOpen={open} sections={sections} />
       </ScrollView>
     </SafeAreaView>
   );

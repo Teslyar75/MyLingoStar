@@ -76,7 +76,7 @@ const screenOptions = {
 
 function Root() {
   const { ready, pilot } = useAuth();
-  const { ready: languageReady, needsSetup, t } = useLanguage();
+  const { ready: languageReady, needsSetup, t, learningLanguage } = useLanguage();
   if (!ready || !languageReady) {
     return (
       <View style={styles.loading}>
@@ -102,7 +102,17 @@ function Root() {
       <Stack.Screen name="FreeBooks" component={FreeBooksScreen} options={{ title: t('Свободные книги') }} />
       <Stack.Screen name="BookReader" component={BookReaderScreen} options={{ title: t('Чтение') }} />
       <Stack.Screen name="Grammar" component={GrammarScreen} options={{ title: t('Грамматика') }} />
-      <Stack.Screen name="GrammarLesson" component={GrammarLessonScreen} options={{ title: t('Урок Мёрфи') }} />
+      <Stack.Screen
+        name="GrammarLesson"
+        component={GrammarLessonScreen}
+        options={{
+          title: t(
+            learningLanguage && learningLanguage !== 'en'
+              ? 'Грамматика языка'
+              : 'Урок Мёрфи',
+          ),
+        }}
+      />
       <Stack.Screen name="TaskDetail" component={TaskDetailScreen} options={{ title: t('Задание') }} />
       <Stack.Screen name="TaskEditor" component={TaskEditorScreen} options={{ title: t('Конструктор заданий') }} />
       <Stack.Screen name="TeacherHome" component={TeacherHomeScreen} options={{ title: t('Режим преподавателя') }} />
