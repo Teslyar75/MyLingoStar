@@ -68,6 +68,7 @@ export function SetWordsScreen({ route, navigation }: Props) {
               <View>
                 <Text style={styles.word}>{item.word}</Text>
                 {item.ipa ? <Text style={styles.muted}>{item.ipa}</Text> : null}
+                {item.worked ? <Text style={styles.worked}>✓ {t('Проработано')}</Text> : null}
               </View>
               <Text style={styles.translation}>{item.translation || item.ru || '→'}</Text>
             </Pressable>
@@ -112,6 +113,7 @@ const styles = StyleSheet.create({
   word: { color: colors.text, fontSize: font.body, fontWeight: '600' },
   translation: { color: colors.accent, fontSize: font.caption, flexShrink: 1, textAlign: 'right' },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
+  worked: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 2 },
   more: { alignItems: 'center', marginTop: gap.medium, paddingVertical: 12 },
   moreText: { color: colors.accent, fontSize: font.caption, fontWeight: '700' },
 });

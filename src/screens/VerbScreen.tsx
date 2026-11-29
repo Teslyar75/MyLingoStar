@@ -65,6 +65,7 @@ export function VerbScreen({ navigation }: Props) {
                   .filter(Boolean)
                   .join(' · ') || 'правильный глагол'}
               </Text>
+              {row.worked ? <Text style={styles.worked}>✓ Проработано</Text> : null}
             </View>
             <Text style={styles.arrow}>→</Text>
           </Pressable>
@@ -104,6 +105,7 @@ const styles = StyleSheet.create({
   wordText: { flexShrink: 1 },
   wordEn: { color: colors.text, fontSize: font.body, fontWeight: '700' },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 2 },
+  worked: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 2 },
   arrow: { color: colors.accent, fontSize: font.heading, fontWeight: '700' },
   hint: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: gap.medium },
   error: { color: colors.danger, fontSize: font.caption, lineHeight: 20, marginTop: gap.medium },
