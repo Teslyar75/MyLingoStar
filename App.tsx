@@ -110,7 +110,7 @@ function Root() {
           title: t(
             learningLanguage && learningLanguage !== 'en'
               ? 'Грамматика языка'
-              : 'Урок Мёрфи',
+              : 'Грамматика',
           ),
         }}
       />

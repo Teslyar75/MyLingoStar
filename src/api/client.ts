@@ -10,6 +10,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
+import { grammarCheckPayload, type GrammarSource, type GrammarModule } from '../grammarCatalog';
+
 const TOKEN_KEY = 'st_token';
 const RAW_API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8000';
 export const API_URL = RAW_API_URL.replace(/\/$/, '');
@@ -170,7 +172,10 @@ export type CefrLevelDetail = {
 
 export type GrammarLessonRow = {
   id: string;
-  n: number;
+  /** Мёрфи отдаёт число, Advanced — строку `advNNN`. */
+  n: number | string;
+  /** Порядковый номер Advanced (1–20); у Мёрфи поля нет. */
+  number?: number;
   level: string;
   module: string;
   title: string;
@@ -179,17 +184,28 @@ export type GrammarLessonRow = {
   theory_count: number;
   exercise_count: number;
   worked?: boolean;
+  source?: GrammarSource;
+};
+
+export type GrammarIndex = {
+  total: number;
+  levels: Array<string | { code: string }>;
+  sources?: Array<{ id: string; total: number; levels: string[] }>;
+  modules?: GrammarModule[];
+  lessons: GrammarLessonRow[];
 };
 
 export type GrammarLesson = {
   id: string;
-  n: number;
+  n: number | string;
   level: string;
   module: string;
   title: string;
   en?: string;
   summary?: string;
+  attribution?: string;
   worked?: boolean;
+  source?: GrammarSource;
   can_do?: string[];
   theory?: Array<{ h?: string; p?: string; formula?: string; table?: { head?: string[]; rows?: string[][] } }>;
   examples?: Array<{ en: string; ru?: string }>;
@@ -380,10 +396,14 @@ export const englishCefrLevel = (level: string, page = 0, pageSize = 24) =>
   apiGet<CefrLevelDetail>(
     `/api/english/cefr/${encodeURIComponent(level)}?page=${page}&page_size=${pageSize}`,
   );
-export const grammarIndex = () =>
-  apiGet<{ total: number; levels: string[]; lessons: GrammarLessonRow[] }>('/api/english/grammar/index');
-export const grammarLesson = (id: string) =>
-  apiGet<GrammarLesson>(`/api/english/grammar/lessons/${encodeURIComponent(id)}`);
+export const grammarIndex = (source?: GrammarSource) =>
+  apiGet<GrammarIndex>(
+    `/api/english/grammar/index${source ? `?source=${encodeURIComponent(source)}` : ''}`,
+  );
+export const grammarLesson = (id: string, source?: GrammarSource) =>
+  apiGet<GrammarLesson>(
+    `/api/english/grammar/lessons/${encodeURIComponent(id)}${source ? `?source=${encodeURIComponent(source)}` : ''}`,
+  );
 export const englishVerbs = (q = '', limit = 80) =>
   apiGet<{ total: number; items: VerbSummary[] }>(
     `/api/english/verbs?q=${encodeURIComponent(q)}&limit=${limit}`,
@@ -459,23 +479,21 @@ export const contentMarkKnown = (code: string | null, word: WordDetail) =>
       )
     : markWordKnown(word.id, !word.known, word.my_tr ?? '');
 
-export const contentGrammarIndex = (code?: string | null) =>
+export const contentGrammarIndex = (code?: string | null, source?: GrammarSource) =>
   pluginLanguage(code)
-    ? apiGet<{ total: number; levels: Array<string | { code: string }>; lessons: GrammarLessonRow[] }>(
-        `${languageBase(code)}/grammar/lessons`,
-      )
-    : grammarIndex();
+    ? apiGet<GrammarIndex>(`${languageBase(code)}/grammar/lessons`)
+    : grammarIndex(source);
 
-export const contentGrammarLesson = (code: string | null, id: string) =>
+export const contentGrammarLesson = (code: string | null, id: string, source?: GrammarSource) =>
   pluginLanguage(code)
     ? apiGet<GrammarLesson>(`${languageBase(code)}/grammar/lessons/${encodeURIComponent(id)}`)
-    : grammarLesson(id);
+    : grammarLesson(id, source);
 
 export type GrammarVerdict = {
   correct: boolean;
   score: number;
   feedback: string;
-  correct_answer: string | null | string;
+  correct_answer: string | null;
   answers: string[];
 };
 
@@ -485,12 +503,13 @@ export const grammarCheck = (
   lessonId: string,
   drillId: string,
   answer: string,
+  source?: GrammarSource,
 ) =>
   apiRequest<GrammarVerdict>(
     pluginLanguage(code) ? `${languageBase(code)}/grammar/check` : '/api/english/grammar/check',
     {
       method: 'POST',
-      body: { lesson_id: lessonId, drill_id: drillId, answer },
+      body: grammarCheckPayload(lessonId, drillId, answer, source),
     },
   );
 

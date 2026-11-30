@@ -1,59 +1,91 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { contentGrammarIndex, type GrammarLessonRow } from '../api/client';
+import {
+  filterLessons,
+  groupLessonsByModule,
+  lessonNumber,
+  moduleTitle,
+  sourceOfLesson,
+  type GrammarModule,
+  type GrammarSource,
+} from '../grammarCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
 type Nav = NativeStackNavigationProp<RootStack, 'Grammar'>;
 
-/** Отдельный раздел Мёрфи: уроки не смешиваются со словами и наборами. */
+/** Грамматика: Мёрфи и Advanced C1/C2 берутся с сервера, без локальных копий. */
 export function GrammarScreen() {
   const navigation = useNavigation<Nav>();
   const { learningLanguage, t } = useLanguage();
   const plugin = !!learningLanguage && learningLanguage !== 'en';
   const [lessons, setLessons] = useState<GrammarLessonRow[]>([]);
+  const [modules, setModules] = useState<GrammarModule[]>([]);
+  const [sourceTotals, setSourceTotals] = useState<Record<string, number>>({});
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [level, setLevel] = useState('');
+  const [source, setSource] = useState<GrammarSource>('murphy');
   const [limit, setLimit] = useState(12);
 
   useFocusEffect(
     useCallback(() => {
       let alive = true;
       setLoading(true);
-      void contentGrammarIndex(learningLanguage)
+      void contentGrammarIndex(learningLanguage, plugin ? undefined : source)
         .then((data) => {
           if (!alive) return;
           setLessons(data.lessons ?? []);
-          const levels = (data.levels ?? []).map((item) =>
-            typeof item === 'string' ? item : item.code,
+          setModules(data.modules ?? []);
+          setTotal(data.total ?? data.lessons?.length ?? 0);
+          setSourceTotals(
+            Object.fromEntries((data.sources ?? []).map((row) => [row.id, row.total])),
           );
-          const available = levels.length
-            ? levels
-            : Array.from(new Set((data.lessons ?? []).map((x) => x.level)));
-          setLevel((current) => (current && available.includes(current) ? current : available[0] ?? ''));
+          const available = (data.levels ?? [])
+            .map((item) => (typeof item === 'string' ? item : item.code))
+            .filter(Boolean);
+          const levels = available.length
+            ? available
+            : Array.from(new Set((data.lessons ?? []).map((x) => x.level))).filter(Boolean);
+          setLevel((current) =>
+            current && levels.some((item) => item.toUpperCase() === current.toUpperCase())
+              ? current
+              : levels[0] ?? '',
+          );
           setError(null);
         })
         .catch(() => { if (alive) setError(t('Не удалось загрузить уроки.')); })
         .finally(() => { if (alive) setLoading(false); });
       return () => { alive = false; };
-    }, [learningLanguage, t]),
+    }, [learningLanguage, plugin, source, t]),
   );
 
-  const levels = Array.from(new Set(lessons.map((lesson) => lesson.level).filter(Boolean)));
-  const ofLevel = lessons.filter((lesson) => !level || lesson.level === level);
+  const levels = useMemo(
+    () => Array.from(new Set(lessons.map((lesson) => lesson.level).filter(Boolean))),
+    [lessons],
+  );
+  const ofLevel = filterLessons(lessons, plugin ? undefined : source, level);
   const visible = ofLevel.slice(0, limit);
+  const showModules = !plugin && source === 'advanced';
+  const grouped = useMemo(() => groupLessonsByModule(visible), [visible]);
+
+  const sourceTabs: Array<{ id: GrammarSource; label: string }> = [
+    { id: 'murphy', label: t('Грамматика Мёрфи') },
+    { id: 'advanced', label: 'Advanced Grammar in Use' },
+  ];
 
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>{plugin ? t('Грамматика языка') : t('Грамматика Мёрфи')}</Text>
+        <Text style={styles.title}>{plugin ? t('Грамматика языка') : t('Грамматика')}</Text>
         <Text style={styles.lead}>
           {t('Уроки с теорией, таблицами и упражнениями. Слова и частотные наборы — в разделе «Учить».')}
         </Text>
@@ -63,8 +95,30 @@ export function GrammarScreen() {
 
         {!loading && !error ? (
           <>
-            <Text style={styles.hint}>{lessons.length ? `${lessons.length} уроков по уровням` : 'Уроков пока нет.'}</Text>
+            {!plugin ? (
+              <View style={styles.chips}>
+                {sourceTabs.map((tab) => (
+                  <Pressable
+                    key={tab.id}
+                    style={[styles.chip, source === tab.id && styles.chipActive]}
+                    onPress={() => { setSource(tab.id); setLevel(''); setLimit(12); }}
+                  >
+                    <Text style={[styles.chipText, source === tab.id && styles.chipTextActive]}>
+                      {tab.label}{sourceTotals[tab.id] ? ` · ${sourceTotals[tab.id]}` : ''}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+
+            <Text style={styles.hint}>{total ? `${total} уроков по уровням` : 'Уроков пока нет.'}</Text>
             <View style={styles.chips}>
+              <Pressable
+                style={[styles.chip, !level && styles.chipActive]}
+                onPress={() => { setLevel(''); setLimit(12); }}
+              >
+                <Text style={[styles.chipText, !level && styles.chipTextActive]}>{t('Все')}</Text>
+              </Pressable>
               {levels.map((item) => (
                 <Pressable
                   key={item}
@@ -76,27 +130,48 @@ export function GrammarScreen() {
               ))}
             </View>
 
-            {visible.map((lesson) => (
-              <Pressable
-                key={lesson.id}
-                style={styles.card}
-                onPress={() => navigation.navigate('GrammarLesson', { id: lesson.id, title: lesson.title })}
-              >
-                <View style={styles.lessonHead}>
-                  <Text style={styles.lessonNumber}>{String(lesson.n).padStart(3, '0')}</Text>
-                  <Text style={styles.cardTitle}>{lesson.title}</Text>
+            {grouped.map(([moduleId, items]) => {
+              const title = showModules ? moduleTitle(modules, moduleId, level) : '';
+              return (
+                <View key={moduleId || 'all'}>
+                  {title ? <Text style={styles.section}>{title}</Text> : null}
+                  {items.map((lesson) => {
+                    const lessonModule = showModules
+                      ? moduleTitle(modules, lesson.module, lesson.level) || lesson.module
+                      : lesson.module;
+                    return (
+                      <Pressable
+                        key={lesson.id}
+                        style={styles.card}
+                        onPress={() => navigation.navigate('GrammarLesson', {
+                          id: lesson.id,
+                          title: lesson.title,
+                          source: plugin ? undefined : sourceOfLesson(lesson),
+                          moduleTitle: showModules ? lessonModule : undefined,
+                        })}
+                      >
+                        <View style={styles.lessonHead}>
+                          <Text style={styles.lessonNumber}>
+                            {lessonNumber(lesson.n ?? lesson.number ?? lesson.id)}
+                          </Text>
+                          <Text style={styles.cardTitle}>{lesson.title}</Text>
+                        </View>
+                        {lesson.summary ? <Text style={styles.muted}>{lesson.summary}</Text> : null}
+                        <Text style={styles.lessonMeta}>
+                          {lessonModule ? `${lessonModule} · ` : ''}
+                          {lesson.theory_count} блока теории · {lesson.exercise_count} упражнений
+                        </Text>
+                        {lesson.worked ? <Text style={styles.worked}>✓ {t('Проработано')}</Text> : null}
+                      </Pressable>
+                    );
+                  })}
                 </View>
-                {lesson.summary ? <Text style={styles.muted}>{lesson.summary}</Text> : null}
-                <Text style={styles.lessonMeta}>
-                  {lesson.theory_count} блока теории · {lesson.exercise_count} упражнений
-                </Text>
-                {lesson.worked ? <Text style={styles.worked}>✓ {t('Проработано')}</Text> : null}
-              </Pressable>
-            ))}
+              );
+            })}
 
             {ofLevel.length > limit ? (
               <Pressable style={styles.moreButton} onPress={() => setLimit((n) => n + 12)}>
-                <Text style={styles.moreText}>Показать ещё уроки →</Text>
+                <Text style={styles.moreText}>{t('Показать ещё уроки →')}</Text>
               </Pressable>
             ) : null}
           </>
@@ -125,6 +200,13 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
   chipTextActive: { color: colors.bg },
+  section: {
+    color: colors.accent,
+    fontSize: font.heading,
+    fontWeight: '700',
+    marginTop: gap.small,
+    marginBottom: gap.small,
+  },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,

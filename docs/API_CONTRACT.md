@@ -43,8 +43,18 @@
 | `GET /api/english/cefr/counts` | счётчики по уровням |
 | `GET /api/english/cefr/levels` | `levels[{id,unlocked,hint,…}]`, `developer`; каждый следующий уровень требует 80% предыдущего |
 | `GET /api/english/cefr/{level}?page=&page_size=` | порция слов уровня (по 24 в мобильном) |
-| `GET /api/english/grammar/index` | 251 урок, уровни, модули, title/can_do |
-| `GET /api/english/grammar/lessons/{unit_id}` | theories, tables, exercises, vocabulary; read-only из `D:\tmp\st-terra` |
+| `GET /api/english/grammar/index?source=murphy\|advanced` | 251 урок Мёрфи или **100 уроков Advanced Grammar in Use** (50 C1 + 50 C2); уровни, модули, title/can_do, счётчики по книгам |
+| `GET /api/english/grammar/lessons/{unit_id}?source=murphy\|advanced` | theories, tables, exercises, vocabulary; read-only из `D:\tmp\st-terra` |
+| `POST /api/english/grammar/check` | `{lesson_id, drill_id, answer, source?}` → `{correct, score, feedback, correct_answer, answers}`; серверная сверка и отметка «проработано» |
+
+### Две книги английской грамматики
+
+- `source=murphy` (по умолчанию, если параметр не указан) — 251 урок Мёрфи, уровни A1–B2, числовые ключи `u001…u251`.
+- `source=advanced` — **100 уроков** `adv001…adv100`, 24 модуля, уровни **C1 (50 уроков)** и **C2 (50 уроков)**. Сортировка по ID: `adv001`–`adv010`, `adv021`–`adv050`, `adv091`–`adv100` — C1; `adv011`–`adv020`, `adv051`–`adv090` — C2. Старые ключи прогресса `adv001`–`adv020` не перенумерованы.
+- Контент и правила приходят с сервера (снимок desktop-курса в `backend/app/data/english/grammar/advanced` — данные API, не авторская копия в мобильном). В телефоне нет ни уроков, ни словарей, ни таблиц ответов.
+- Клиент передаёт `source` явно **только для английского** (`grammarCatalog.ts::grammarCheckPayload`): у плагинов `de/es/fr/it` свой контракт проверки, поле `source` туда не уходит. Для Advanced сервер сверяет текст ответа (`allow_index=False`), поэтому в ответе `correct_answer` — конкретная формулировка.
+- Мобильный экран показывает вкладки «Грамматика Мёрфи · 251» / «Advanced Grammar in Use · 100», чипы levels (`Все`, `C1`, `C2` для Advanced; `Все`, `A1`…`B2` для Мёрфи), модули с сервера и человеческие номера уроков (`adv051` → `51`).
+- Живая проверка (Expo web → FastAPI): `adv021` (C1) с ответом `is` и `adv051` (C2) с ответом `do we hear` — оба `correct:true`; в payload `/check` ушло `{"lesson_id":"adv021","drill_id":"e1","answer":"is","source":"advanced"}` и аналог для `adv051`.
 
 Две независимые лестницы:
 - CEFR: `A1, A2, B1.1, B1.2, B2.1, B2.2, C1, C2` — следующий уровень требует 80% предыдущего.

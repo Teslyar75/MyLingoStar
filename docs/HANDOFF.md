@@ -205,3 +205,24 @@ Goal: отдельное мобильное приложение Star Typing с 
 - **Живой прогон на стенде (30.11):** вход «Профиль → РЕЖИМ ПРЕПОДАВАТЕЛЯ → ПОКРЫТИЕ КУРСА УРОВНЯ →»; экран загрузил системы A1–C2 и частотные наборы, язык, группы и учеников. При выборе группы «Проверка преподавателя» и ученика «Ученик проверки» счётчик слов показал «назначено 1/1063 · проработано 1/1063»; после задания с попыткой в истории появились `assigned`, `started`, `completed`. Запрос `/api/teacher/coverage` — 200, консоль браузера без ошибок.
 - Тестовые данные стенда убраны по разрешению пилота: удалены пилоты 3–8, группа 1, задания 1–7, события и отметки; пилоту 2 возвращены `es`/`uk`. Копия базы перед уборкой сохранена в `%TEMP%\star_typing_web_backup_20261130-010358.db`. Проверка после уборки: группы, ученики, задания и события пусты, `/api/teacher/coverage` отдаёт «нет учеников для отчёта».
 - Осталось: полный паритет контента плагинов (IPA/audio/definitions/conjugation decks, RU-gloss, TTS/ASR) и перенос всего функционала в основной Star Typing (запись в `D:\tmp\st-terra\docs\HANDOFF.md`).
+
+---
+
+## Advanced Grammar in Use в мобильном (30.11, ветка `agent/pickle/mobile-advanced-grammar`)
+
+Goal: дать телефону полный курс Advanced Grammar C1/C2 **без второй авторской копии контента**: десктоп — источник правды, сервер отдаёт уроки и правила, мобильный только показывает UI и шлёт ответы на проверку.
+
+Done:
+- Ветка `agent/pickle/mobile-advanced-grammar` в `D:\tmp\st-language-mobile`. Изменены `App.tsx`, `src/api/client.ts`, `src/components/LearnMenu.tsx`, `src/navigation/types.ts`, `src/screens/GrammarScreen.tsx`, `src/screens/GrammarLessonScreen.tsx`, `src/screens/TaskEditorScreen.tsx`; добавлены `src/grammarCatalog.ts` и `tests/grammarCatalog.test.ts` (6 unit-тестов чистой логики).
+- Экран грамматики: вкладки «Грамматика Мёрфи · 251» и «Advanced Grammar in Use · 100»; для Advanced — чипы `Все / C1 / C2`, группировка по модулям с сервера и человеческие номера уроков (`adv051` → `51`). Для плагинов `de/es/fr/it` вкладки не меняют контракт: `source` наружу не уходит.
+- `client.ts`: `grammarIndex(source)`, `grammarLesson(id, source)`, `grammarCheck(..., source)` передают `source=advanced` только для английского. Проверка ответа всегда серверная, локального fallback с эталонами в мобильном нет. В уроке показана атрибуция «По темам Advanced Grammar in Use (М. Хьюингс). Формулировки и упражнения написаны заново.»
+- Сервер: снимок `backend/app/data/english/grammar/advanced` обновлён до 100 уроков + `index.json`; после перезапуска `GET /api/english/grammar/index?source=advanced` → `total=100`, lessons=100, modules=24, C1=50/C2=50.
+- Живая проверка в Expo web (5173) под `George Orwell`: «Учить → Грамматика → Advanced → C1» → урок «Согласование подлежащего и сказуемого» (`adv021`), ответ `is` → «Верно»; «Advanced → C2» → урок 51 «Вынесение обстоятельства и инверсия» (`adv051`), ответ `do we hear` → «Верно». В сети `/check`: `{"lesson_id":"adv051","drill_id":"e1","answer":"do we hear","source":"advanced"}` → `{"correct":true,...}`. Консоль без ошибок.
+- Проверки: `npx tsc --noEmit` — чисто; `npm test -- --runInBand` — 9/9 pass, 0 fail; `docs/API_CONTRACT.md` дополнен контрактом `source` и эндпоинтом `/check`.
+
+Next:
+1. Закоммитить и запушить ветку `agent/pickle/mobile-advanced-grammar`, открыть PR в `main`. **Мержить только после отдельного разрешения пилота.**
+2. Дождаться зелёных checks десктопного PR [#75](https://github.com/Teslyar75/My_Stamina/pull/75) и полного локального pytest; по разрешению пилота мержить #75 и проверить авто-релиз.
+3. После мержа десктопа сверить, что снимок сервера по-прежнему совпадает с 100 уроками источника.
+
+Problems: desktop PR #75 ещё ждёт два gate-check; полный локальный `pytest tests/ -q` долгий из-за GUI-тестов. Docker локально не поднимать — только прямой запуск `uvicorn` и Expo web.

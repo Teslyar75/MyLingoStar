@@ -45,7 +45,7 @@ export const LEARN_MENU: Array<{
     id: 'grammar',
     icon: '✍️',
     label: 'Грамматика',
-    hint: '251 урок Мёрфи с теорией, таблицами и упражнениями.',
+    hint: 'Уроки с теорией, таблицами и упражнениями.',
     target: { screen: 'Grammar' },
   },
   {
