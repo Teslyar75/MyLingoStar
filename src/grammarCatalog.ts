@@ -33,6 +33,12 @@ export const lessonNumber = (value: number | string | undefined): string => {
   return String(Number(digits) || 0).padStart(2, '0');
 };
 
+/** Advanced отдаёт `number` как счёт внутри уровня; `advNNN` — ключ прогресса, не номер на экране. */
+export const displayLessonNumber = (lesson: GrammarLessonLike): string =>
+  sourceOfLesson(lesson) === 'advanced' && lesson.number != null
+    ? lessonNumber(lesson.number)
+    : lessonNumber(lesson.n ?? lesson.number ?? lesson.id);
+
 export const filterLessons = <T extends GrammarLessonLike>(
   lessons: T[],
   source: GrammarSource | undefined,
