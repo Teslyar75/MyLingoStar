@@ -174,7 +174,7 @@ export type GrammarLessonRow = {
   id: string;
   /** Мёрфи отдаёт число, Advanced — строку `advNNN`. */
   n: number | string;
-  /** Порядковый номер Advanced (1–20); у Мёрфи поля нет. */
+  /** Порядковый номер внутри уровня Advanced (1–50); у Мёрфи поля нет. */
   number?: number;
   level: string;
   module: string;

@@ -5,6 +5,7 @@ import {
   filterLessons,
   grammarCheckPayload,
   groupLessonsByModule,
+  displayLessonNumber,
   isAdvancedId,
   lessonNumber,
   moduleTitle,
@@ -17,8 +18,8 @@ const rows: GrammarLessonLike[] = [
   { id: 'u001', n: 1, level: 'A1', module: 'm1', source: 'murphy' },
   { id: 'adv001', n: 'adv001', number: 1, level: 'C1', module: 'c1-frame', source: 'advanced' },
   { id: 'adv010', n: 'adv010', number: 10, level: 'C1', module: 'c1-link', source: 'advanced' },
-  { id: 'adv011', n: 'adv011', number: 11, level: 'C2', module: 'c2-focus', source: 'advanced' },
-  { id: 'adv020', n: 'adv020', number: 20, level: 'C2', module: 'c2-style', source: 'advanced' },
+  { id: 'adv011', n: 'adv011', number: 1, level: 'C2', module: 'c2-focus', source: 'advanced' },
+  { id: 'adv020', n: 'adv020', number: 10, level: 'C2', module: 'c2-style', source: 'advanced' },
 ];
 
 const modules: GrammarModule[] = [
@@ -33,6 +34,14 @@ test('номер урока одинаково читается у Мёрфи и
   assert.equal(lessonNumber('u001'), '01');
   assert.equal(lessonNumber('adv001'), '01');
   assert.equal(lessonNumber('adv020'), '20');
+});
+
+test('на экране Advanced номер идёт с начала уровня, а не по ключу advNNN', () => {
+  assert.equal(displayLessonNumber(rows[3]), '01');
+  assert.equal(displayLessonNumber(rows[4]), '10');
+  assert.equal(displayLessonNumber({ id: 'adv021', n: 'adv021', number: 11, level: 'C1' }), '11');
+  assert.equal(displayLessonNumber({ id: 'adv051', n: 'adv051', number: 11, level: 'C2' }), '11');
+  assert.equal(displayLessonNumber(rows[0]), '01');
 });
 
 test('источник определяется по Id даже без поля source', () => {

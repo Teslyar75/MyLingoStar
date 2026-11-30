@@ -7,9 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { contentGrammarIndex, type GrammarLessonRow } from '../api/client';
 import {
+  displayLessonNumber,
   filterLessons,
   groupLessonsByModule,
-  lessonNumber,
   moduleTitle,
   sourceOfLesson,
   type GrammarModule,
@@ -152,7 +152,7 @@ export function GrammarScreen() {
                       >
                         <View style={styles.lessonHead}>
                           <Text style={styles.lessonNumber}>
-                            {lessonNumber(lesson.n ?? lesson.number ?? lesson.id)}
+                            {displayLessonNumber(lesson)}
                           </Text>
                           <Text style={styles.cardTitle}>{lesson.title}</Text>
                         </View>
