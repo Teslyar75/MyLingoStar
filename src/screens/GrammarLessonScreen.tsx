@@ -10,17 +10,20 @@ import {
   grammarCheck,
   type GrammarLesson,
 } from '../api/client';
+import { lessonNumber, type GrammarSource } from '../grammarCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'GrammarLesson'>;
 
-/** Урок Мёрфи на телефоне: теория блоками, затем упражнения по одному. */
+/** Урок грамматики на телефоне: теория блоками, затем упражнения по одному. */
 export function GrammarLessonScreen({ route }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStack>>();
   const { learningLanguage, t } = useLanguage();
-  const { id, title } = route.params ?? { id: '', title: undefined };
+  const { id, title, source, moduleTitle } = route.params ?? {
+    id: '', title: undefined, source: undefined, moduleTitle: undefined,
+  };
   const [lesson, setLesson] = useState<GrammarLesson | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
@@ -38,11 +41,11 @@ export function GrammarLessonScreen({ route }: Props) {
       setTyped('');
       setChecked(false);
       setServerFeedback('');
-      void contentGrammarLesson(learningLanguage, id)
+      void contentGrammarLesson(learningLanguage, id, source)
         .then((data) => { if (alive) setLesson(data); })
         .catch(() => { if (alive) setError(t('Урок не загрузился. Проверьте связь с сервером.')); });
       return () => { alive = false; };
-    }, [id, learningLanguage, t]),
+    }, [id, source, learningLanguage, t]),
   );
 
   if (!lesson) {
@@ -63,10 +66,11 @@ export function GrammarLessonScreen({ route }: Props) {
     Array.isArray(current?.a) ? current.a.includes(option) : index === current?.a;
 
   /** Ответ сверяет сервер: он же ставит отметку «проработано» урока и упражнения. */
-  const askServer = async (answer: string) => {
-    if (!current?.id) return false;
+  const askServer = async (answer: string): Promise<void> => {
+    if (!current?.id) return;
+    const book: GrammarSource | undefined = lesson?.source ?? source;
     try {
-      const verdict = await grammarCheck(learningLanguage ?? 'en', lesson?.id ?? id, current.id, answer);
+      const verdict = await grammarCheck(learningLanguage ?? 'en', lesson?.id ?? id, current.id, answer, book);
       setCorrect(verdict.correct);
       setServerFeedback(
         verdict.feedback || (verdict.correct ? '' : `Правильно: ${verdict.correct_answer ?? verdict.answers[0] ?? ''}`),
@@ -85,25 +89,18 @@ export function GrammarLessonScreen({ route }: Props) {
           };
         });
       }
-      return true;
     } catch {
-      return false;
+      // Правила проверки не дублируем: если сервер недоступен, честно говорим об этом.
+      setCorrect(false);
+      setServerFeedback(t('Урок не загрузился. Проверьте связь с сервером.'));
+      setChecked(true);
     }
   };
 
-  const checkTyped = async () => {
-    if (await askServer(typed.trim())) return;
-    const value = typed.trim().toLowerCase();
-    setCorrect(answers.some((a) => a.trim().toLowerCase() === value));
-    setChecked(true);
-  };
-
-  const choose = async (index: number) => {
+  const checkTyped = () => askServer(typed.trim());
+  const choose = (index: number) => {
     const option = current?.options?.[index];
-    if (option !== undefined && (await askServer(option))) return;
-    if (typeof current?.a !== 'number') return;
-    setCorrect(index === current.a);
-    setChecked(true);
+    if (option !== undefined) return askServer(option);
   };
 
   const next = () => {
@@ -116,10 +113,13 @@ export function GrammarLessonScreen({ route }: Props) {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.eyebrow}>{lesson.level} · {lesson.module}</Text>
-        <Text style={styles.title}>{lesson.title || title || `Урок ${lesson.n}`}</Text>
+        <Text style={styles.eyebrow}>{lesson.level} · {moduleTitle || lesson.module}</Text>
+        <Text style={styles.title}>
+          {lesson.title || title || `Урок ${lessonNumber(lesson.n ?? lesson.id)}`}
+        </Text>
         {lesson.worked ? <Text style={styles.worked}>✓ {t('Проработано')}</Text> : null}
         {lesson.summary ? <Text style={styles.lead}>{lesson.summary}</Text> : null}
+        {lesson.attribution ? <Text style={styles.attribution}>{lesson.attribution}</Text> : null}
 
         {(lesson.can_do ?? []).length ? (
           <View style={styles.card}>
@@ -259,6 +259,13 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: font.title, fontWeight: '700', marginTop: 6 },
   worked: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   lead: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: 10, marginBottom: gap.large },
+  attribution: {
+    color: colors.muted,
+    fontSize: font.caption,
+    fontStyle: 'italic',
+    lineHeight: 20,
+    marginBottom: gap.medium,
+  },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,

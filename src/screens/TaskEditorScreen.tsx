@@ -173,7 +173,7 @@ export function TaskEditorScreen({ route, navigation }: Props) {
     void englishCefrLevels()
       .then((data) => setLevels(data.levels ?? []))
       .catch(() => undefined);
-    void grammarIndex()
+    void grammarIndex('murphy')
       .then((data) => setLessons(data.lessons ?? []))
       .catch(() => undefined);
   }, []);

@@ -18,7 +18,12 @@ export type RootStack = {
     sentenceKeys?: string[];
   } | undefined;
   Grammar: undefined;
-  GrammarLesson: { id: string; title?: string } | undefined;
+  GrammarLesson: {
+    id: string;
+    title?: string;
+    source?: 'murphy' | 'advanced';
+    moduleTitle?: string;
+  } | undefined;
   Warehouse: undefined;
   Activity: undefined;
   Sets: { mode: 'cefr' | 'frequency' };
