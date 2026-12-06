@@ -134,6 +134,8 @@ export type WordDetail = {
   known?: boolean;
   worked?: boolean;
   wh_state?: string;
+  /** Быстрая сортировка: known | unknown | "" (основной список). */
+  mark?: string;
   sentences: Array<{ en: string; ru?: string; context?: string; context_ru?: string }>;
 };
 
@@ -158,6 +160,11 @@ export type CefrLevelDetail = {
   known: number;
   page: number;
   pages: number;
+  offset?: number | null;
+  limit?: number | null;
+  mark?: string;
+  /** Сколько слов в каждом списке быстрой сортировки. */
+  marks?: { main: number; known: number; unknown: number };
   words: Array<{
     id: number;
     word: string;
@@ -167,6 +174,7 @@ export type CefrLevelDetail = {
     ipa?: string;
     pos?: string;
     known?: boolean;
+    mark?: string;
   }>;
 };
 
@@ -392,10 +400,17 @@ export const englishCefrLevels = () =>
   apiGet<{ total: number; known: number; levels: CefrLevelRow[]; ready?: boolean; developer?: boolean }>(
     '/api/english/cefr/levels',
   );
-export const englishCefrLevel = (level: string, page = 0, pageSize = 24) =>
-  apiGet<CefrLevelDetail>(
-    `/api/english/cefr/${encodeURIComponent(level)}?page=${page}&page_size=${pageSize}`,
+export const englishCefrLevel = (
+  level: string,
+  opts: { offset?: number; limit?: number; mark?: string } = {},
+) => {
+  const offset = opts.offset ?? 0;
+  const limit = opts.limit ?? 24;
+  const mark = opts.mark ?? 'all';
+  return apiGet<CefrLevelDetail>(
+    `/api/english/cefr/${encodeURIComponent(level)}?offset=${offset}&limit=${limit}&mark=${encodeURIComponent(mark)}`,
   );
+};
 export const grammarIndex = (source?: GrammarSource) =>
   apiGet<GrammarIndex>(
     `/api/english/grammar/index${source ? `?source=${encodeURIComponent(source)}` : ''}`,
@@ -440,17 +455,24 @@ export const contentCefrLevels = (code?: string | null) =>
     ? apiGet<{ total: number; known?: number; levels: CefrLevelRow[] }>(`${languageBase(code)}/cefr/levels`)
     : englishCefrLevels();
 
-export const contentCefrLevel = (code: string | null, level: string, page = 0, pageSize = 24) =>
-  pluginLanguage(code)
-    ? apiGet<CefrLevelDetail>(
-        `${languageBase(code)}/cefr/${encodeURIComponent(level)}?page=${page}&page_size=${pageSize}`,
-      )
-    : englishCefrLevel(level, page, pageSize);
+export const contentCefrLevel = (
+  code: string | null,
+  level: string,
+  opts: { offset?: number; limit?: number; mark?: string } = {},
+) => {
+  if (!pluginLanguage(code)) return englishCefrLevel(level, opts);
+  const offset = opts.offset ?? 0;
+  const limit = opts.limit ?? 24;
+  const page = Math.floor(offset / Math.max(1, limit));
+  return apiGet<CefrLevelDetail>(
+    `${languageBase(code)}/cefr/${encodeURIComponent(level)}?page=${page}&page_size=${limit}`,
+  );
+};
 
 export const contentSetWords = (
   code: string | null,
   setId: string,
-  opts: { q?: string; offset?: number; limit?: number } = {},
+  opts: { q?: string; offset?: number; limit?: number; mark?: string } = {},
 ) => {
   if (!pluginLanguage(code)) return setWords(setId, opts);
   const q = encodeURIComponent(opts.q ?? '');
@@ -461,6 +483,7 @@ export const contentSetWords = (
     total: number;
     offset: number;
     items: SetWordRow[];
+    marks?: { main: number; known: number; unknown: number };
     unlocked?: boolean;
     hint?: string;
   }>(`${languageBase(code)}/sets/${encodeURIComponent(setId)}?q=${q}&offset=${offset}&limit=${limit}`);
@@ -478,6 +501,27 @@ export const contentMarkKnown = (code: string | null, word: WordDetail) =>
         { method: 'POST', body: { slug: word.slug || word.word, known: !word.known } },
       )
     : markWordKnown(word.id, !word.known, word.my_tr ?? '');
+
+/** Быстрая сортировка: known → «Знаю», unknown → «Не знаю», '' → вернуть в основной список. */
+export type WordMark = '' | 'known' | 'unknown';
+
+export const contentMark = (
+  code: string | null,
+  word: { id: number; slug?: string },
+  mark: WordMark,
+) => {
+  if (pluginLanguage(code)) {
+    // У плагинных языков пока только галочка «знаю»; списки появятся вместе с их API.
+    return apiRequest<{ ok: boolean; known: boolean; wh_state?: string }>(
+      `${languageBase(code)}/known`,
+      { method: 'POST', body: { slug: word.slug || String(word.id), known: mark === 'known' } },
+    );
+  }
+  return apiPost<{ ok: boolean; word_id: number; mark: string; known: boolean }>(
+    '/api/english/mark',
+    { word_id: word.id, mark },
+  );
+};
 
 export const contentGrammarIndex = (code?: string | null, source?: GrammarSource) =>
   pluginLanguage(code)
@@ -719,31 +763,38 @@ export const saveBookPosition = (id: number, sentenceId: number, mode = 'reader'
 export type SetWordRow = {
   id: number;
   word: string;
+  slug?: string;
   translation?: string;
   ru?: string;
   ipa?: string;
   rank?: number;
   known?: boolean;
+  /** known | unknown | "" — список быстрой сортировки. */
+  mark?: string;
   worked?: boolean;
 };
 
 export const setWords = (
   setId: string,
-  opts: { q?: string; offset?: number; limit?: number } = {},
+  opts: { q?: string; offset?: number; limit?: number; mark?: string } = {},
 ) => {
   const q = encodeURIComponent(opts.q ?? '');
   const offset = opts.offset ?? 0;
   const limit = opts.limit ?? 24;
+  const mark = opts.mark ?? 'all';
   return apiGet<{
     set_id: string;
     total: number;
     offset: number;
     items: SetWordRow[];
     cefr?: string;
+    mark?: string;
+    /** Сколько слов в каждом списке быстрой сортировки. */
+    marks?: { main: number; known: number; unknown: number };
     unlocked?: boolean;
     hint?: string;
   }>(
-    `/api/english/set/${encodeURIComponent(setId)}?q=${q}&offset=${offset}&limit=${limit}`,
+    `/api/english/set/${encodeURIComponent(setId)}?q=${q}&offset=${offset}&limit=${limit}&mark=${encodeURIComponent(mark)}`,
   );
 };
 

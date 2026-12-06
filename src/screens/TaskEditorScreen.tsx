@@ -244,7 +244,7 @@ export function TaskEditorScreen({ route, navigation }: Props) {
     if (source !== 'cefr') return;
     let alive = true;
     setCefrLoading(true);
-    void englishCefrLevel(level, cefrPage, 24)
+    void englishCefrLevel(level, { offset: cefrPage * 24, limit: 24 })
       .then((data) => {
         if (!alive) return;
         setCefrRows(data.words ?? []);

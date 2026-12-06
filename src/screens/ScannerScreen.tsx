@@ -8,9 +8,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   contentLookup,
-  contentMarkKnown,
+  contentMark,
   sendWordToReview,
   type WordDetail,
+  type WordMark,
 } from '../api/client';
 import { PronunciationCheck } from '../components/PronunciationCheck';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -85,11 +86,17 @@ export function ScannerScreen({ route }: Props) {
 
   const toggleKnown = async () => {
     if (!word) return;
-    const next = !word.known;
+    const current: WordMark = word.mark === 'known' || (!word.mark && word.known) ? 'known' : word.mark === 'unknown' ? 'unknown' : '';
+    // Снятая галочка «знаю» отправляет слово в «Не знаю», а не просто стирает отметку.
+    const next: WordMark = current === 'known' ? 'unknown' : 'known';
     try {
-      await contentMarkKnown(learningLanguage, { ...word, known: !next });
-      setWord({ ...word, known: next });
-      setStatus(next ? 'Отмечено как выученное.' : 'Снята отметка «знаю».');
+      await contentMark(learningLanguage, word, next);
+      setWord({ ...word, mark: next, known: next === 'known' });
+      setStatus(
+        next === 'known'
+          ? 'Слово в списке «Знаю».'
+          : 'Слово в списке «Не знаю».',
+      );
     } catch {
       setStatus('Не удалось сохранить отметку. Попробуйте ещё раз.');
     }
@@ -110,6 +117,7 @@ export function ScannerScreen({ route }: Props) {
   };
 
   const pronunciation = word?.respelling || word?.ipa || '';
+  const isKnown = word ? (word.mark ? word.mark === 'known' : !!word.known) : false;
   const notes = (word?.notes ?? []).filter(Boolean);
   const practiceSentences = useMemo(
     () => [
@@ -224,11 +232,11 @@ export function ScannerScreen({ route }: Props) {
 
               <View style={styles.actionRow}>
                 <Pressable
-                  style={[styles.action, word.known ? styles.actionKnown : styles.actionPlain]}
+                  style={[styles.action, isKnown ? styles.actionKnown : styles.actionPlain]}
                   onPress={() => void toggleKnown()}
                 >
-                  <Text style={[styles.actionText, word.known ? styles.actionTextOn : undefined]}>
-                    {word.known ? '✓ ЗНАЮ' : '○ НЕ ЗНАЮ'}
+                  <Text style={[styles.actionText, isKnown ? styles.actionTextOn : undefined]}>
+                    {isKnown ? '✓ ЗНАЮ' : '○ НЕ ЗНАЮ'}
                   </Text>
                 </Pressable>
                 <Pressable style={styles.action} onPress={() => void toReview()}>
