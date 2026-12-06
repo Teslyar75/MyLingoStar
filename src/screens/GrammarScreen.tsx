@@ -18,6 +18,7 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
 import { colors, gap, type as font } from '../theme';
+import { SwipeGrammarLesson } from '../components/SwipeGrammarLesson';
 
 type Nav = NativeStackNavigationProp<RootStack, 'Grammar'>;
 
@@ -131,7 +132,7 @@ export function GrammarScreen() {
             </View>
 
             {grouped.map(([moduleId, items]) => {
-              const title = showModules ? moduleTitle(modules, moduleId, level) : '';
+              const title = showModules ? moduleTitle(modules, moduleId, level) || lesson.module : '';
               return (
                 <View key={moduleId || 'all'}>
                   {title ? <Text style={styles.section}>{title}</Text> : null}
@@ -148,8 +149,7 @@ export function GrammarScreen() {
                           title: lesson.title,
                           source: plugin ? undefined : sourceOfLesson(lesson),
                           moduleTitle: showModules ? lessonModule : undefined,
-                        })}
-                      >
+                        })}>
                         <View style={styles.lessonHead}>
                           <Text style={styles.lessonNumber}>
                             {displayLessonNumber(lesson)}
@@ -162,13 +162,31 @@ export function GrammarScreen() {
                           {lesson.theory_count} блока теории · {lesson.exercise_count} упражнений
                         </Text>
                         {lesson.worked ? <Text style={styles.worked}>✓ {t('Проработано')}</Text> : null}
+                        <SwipeGrammarLesson
+                          lesson={{
+                            id: lesson.id,
+                            title: lesson.title,
+                            level: lesson.level,
+                            module: lessonModule,
+                            worked: lesson.worked,
+                            exercise_count: lesson.exercise_count,
+                            theory_count: lesson.theory_count,
+                          }}
+                          onSwipeLeft={() => navigation.navigate('...')} // TODO: отправляем в "Не знаю"
+                          onSwipeRight={() => navigation.navigate('...')} // TODO: отправляем в "Знаю"
+                          onPress={() => navigation.navigate('GrammarLesson', {
+                            id: lesson.id,
+                            title: lesson.title,
+                            source: plugin ? undefined : sourceOfLesson(lesson),
+                            moduleTitle: showModules ? lessonModule : undefined,
+                          })}
+                        />
                       </Pressable>
                     );
                   })}
                 </View>
               );
             })}
-
             {ofLevel.length > limit ? (
               <Pressable style={styles.moreButton} onPress={() => setLimit((n) => n + 12)}>
                 <Text style={styles.moreText}>{t('Показать ещё уроки →')}</Text>
@@ -199,7 +217,6 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  chipTextActive: { color: colors.bg },
   section: {
     color: colors.accent,
     fontSize: font.heading,
@@ -214,8 +231,6 @@ const styles = StyleSheet.create({
     marginBottom: gap.medium,
     padding: gap.medium,
   },
-  cardTitle: { color: colors.text, fontSize: font.body, fontWeight: '600', lineHeight: 24, flexShrink: 1 },
-  muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
   lessonHead: { flexDirection: 'row', alignItems: 'center', gap: gap.small, flexWrap: 'wrap' },
   lessonNumber: {
     backgroundColor: colors.cardAlt,
