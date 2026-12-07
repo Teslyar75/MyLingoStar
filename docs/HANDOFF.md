@@ -164,6 +164,13 @@ Goal: отдельное мобильное приложение Star Typing с 
 ## Последнее
 
 - **Состояние на 30.11 (конец):** оба PR слиты пилотом — сервер `master` `cb39582`, мобильный `main` `623d45b`. Рабочие деревья чистые. После слияния повторены targeted-тесты: 11 passed на сервере, `tsc` и `npm test` — чисто. E2e CI красный на тех же четырёх тестах starmaps и на master до изменений — известный baseline, не регрессия этого PR.
+- **06.12.2026 — fix grammar screen + desktop launcher:**
+  - Fixed `SwipeGrammarLesson.tsx`: added missing `useRef` import (caused `ReferenceError: useRef is not defined` in web build).
+  - Rebuilt Expo web export (`npx expo export --platform web --output-dir dist-web --dev`).
+  - Created `start-all.bat` / `start-all.ps1` — one-click launchers that start Docker backend, build web export, and serve on `http://localhost:5173`.
+  - Created `create-shortcut.ps1` — run once to place a desktop shortcut.
+  - Pushed to GitHub: mobile → `https://github.com/Teslyar75/MyLingoStar` (branch `agent/pickle/quick-sort`), backend → `https://github.com/Teslyar75/Wed_Star_Typing_Version` (branch `agent/pickle/word-marks`).
+  - Backend changes: CORS `allow_credentials=False`, mounted `D:\Star_Typing` as `/stamina-desktop:ro` for `stamina.languages`/`i18n`, added practice task student management endpoints.
 - **Оба проекта запушены (29.11, конец дня):** мобильный `https://github.com/Teslyar75/MyLingoStar`, ветка `main`, коммит `8715649` (LANG-01 в `main` — `250c411`); бэкенд `Wed_Star_Typing_Version`, ветка `master`, коммит `f9b51ec`. Бэкенд в этот репозиторий не переносился.
 - **Сервис преподавателя закончен и проверен живьём.** Сервер: `is_teacher` (разработчик — преподаватель), группы и участники, ограничение назначений своими учениками, `/api/teacher/tasks` и `/api/teacher/overview`; миграция колонок и таблиц, роутер зарегистрирован. Проверки: `py_compile`, `pytest tests/test_teacher_service.py tests/test_practice_items.py -q` — 8 passed; `npx tsc --noEmit` — чисто.
 - Живой прогон на стенде: Profile → «РЕЖИМ ПРЕПОДАВАТЕЛЯ» → группа «Проверка преподавателя» (2 ученика, 2 задания) → задание ученику → «ВЫПОЛНЕНО», «Готово: 100% · попыток 2 · качество 1/1»; сводка по ученикам: 2 ученика, 2 задания, 1 выполнено, 50% средний, 2 попытки, качество 1/2. Назначение постороннему пилоту сервером отклонено (403). Консоль браузера без ошибок.
