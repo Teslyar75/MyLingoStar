@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import * as Speech from 'expo-speech';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { dailyQuote, type DailyQuote } from '../api/client';
+import { API_URL, dailyQuote, type DailyQuote } from '../api/client';
 import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 const LANGS = [
@@ -21,6 +22,15 @@ const SPEECH_LOCALE: Record<string, string> = {
   en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', ru: 'ru-RU',
 };
 
+const NATURAL_VOICE: Record<string, string> = {
+  en: 'en-US-AriaNeural',
+  de: 'de-DE-KatjaNeural',
+  es: 'es-ES-ElviraNeural',
+  fr: 'fr-FR-DeniseNeural',
+  it: 'it-IT-ElsaNeural',
+  ru: 'ru-RU-SvetlanaNeural',
+};
+
 const sourceName = (source: string) =>
   source === 'wikiquote' ? 'Wikiquote · общественное достояние по лицензии CC BY-SA' : 'ZenQuotes';
 
@@ -33,10 +43,20 @@ export function QuotesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const naturalPlayer = useRef<AudioPlayer | null>(null);
+
+  const stopNatural = useCallback(() => {
+    if (naturalPlayer.current) {
+      naturalPlayer.current.pause();
+      naturalPlayer.current.remove();
+      naturalPlayer.current = null;
+    }
+  }, []);
 
   const load = useCallback(async (nextLang: string, refresh = false) => {
     // Новая цитата — прежнюю озвучку останавливаем.
     void Speech.stop();
+    stopNatural();
     setSpeaking(false);
     setSpeechError(null);
     setLoading(true);
@@ -48,35 +68,68 @@ export function QuotesScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [stopNatural]);
 
   useEffect(() => {
     void load(lang);
   }, [lang, load]);
 
   // Уход с экрана — голос замолкает.
-  useEffect(() => () => { void Speech.stop(); }, []);
+  useEffect(() => () => {
+    void Speech.stop();
+    stopNatural();
+  }, [stopNatural]);
 
   const listen = async () => {
     if (!quote) return;
     setSpeechError(null);
     if (speaking) {
       void Speech.stop();
+      stopNatural();
       setSpeaking(false);
       return;
     }
     setSpeaking(true);
     try {
-      await Speech.speak(quote.text, {
-        language: SPEECH_LOCALE[quote.lang] ?? quote.lang,
-        rate: 0.9,
-        onDone: () => setSpeaking(false),
-        onStopped: () => setSpeaking(false),
-        onError: () => setSpeaking(false),
+      const lang = quote.lang in NATURAL_VOICE ? quote.lang : 'en';
+      const voice = NATURAL_VOICE[lang];
+      const url =
+        `${API_URL}/api/tts?text=${encodeURIComponent(quote.text.slice(0, 1000))}` +
+        `&voice=${encodeURIComponent(voice)}&rate=0.90`;
+
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`TTS ${response.status}`);
+
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+        shouldPlayInBackground: false,
       });
+      stopNatural();
+      const player = createAudioPlayer({ uri: url });
+      naturalPlayer.current = player;
+      player.addListener('playbackStatusUpdate', (status) => {
+        if (status.didJustFinish) {
+          setSpeaking(false);
+          player.remove();
+          if (naturalPlayer.current === player) naturalPlayer.current = null;
+        }
+      });
+      player.play();
     } catch {
-      setSpeaking(false);
-      setSpeechError('Не удалось озвучить цитату: на этом устройстве нет голоса для этого языка.');
+      stopNatural();
+      try {
+        await Speech.speak(quote.text, {
+          language: SPEECH_LOCALE[quote.lang] ?? quote.lang,
+          rate: 0.9,
+          onDone: () => setSpeaking(false),
+          onStopped: () => setSpeaking(false),
+          onError: () => setSpeaking(false),
+        });
+      } catch {
+        setSpeaking(false);
+        setSpeechError('Не удалось озвучить цитату: нейроголос недоступен и на устройстве нет подходящего голоса.');
+      }
     }
   };
 
