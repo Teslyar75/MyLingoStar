@@ -85,6 +85,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: gap.medium,
   },
+  rowText: { flex: 1 },
   lessonTitle: {
     color: colors.text,
     fontSize: font.body,

@@ -132,7 +132,9 @@ export function GrammarScreen() {
             </View>
 
             {grouped.map(([moduleId, items]) => {
-              const title = showModules ? moduleTitle(modules, moduleId, level) || lesson.module : '';
+              const title = showModules
+                ? moduleTitle(modules, moduleId, level) || items[0]?.module || ''
+                : '';
               return (
                 <View key={moduleId || 'all'}>
                   {title ? <Text style={styles.section}>{title}</Text> : null}
@@ -172,8 +174,18 @@ export function GrammarScreen() {
                             exercise_count: lesson.exercise_count,
                             theory_count: lesson.theory_count,
                           }}
-                          onSwipeLeft={() => navigation.navigate('...')} // TODO: отправляем в "Не знаю"
-                          onSwipeRight={() => navigation.navigate('...')} // TODO: отправляем в "Знаю"
+                          onSwipeLeft={() => navigation.navigate('GrammarLesson', {
+                            id: lesson.id,
+                            title: lesson.title,
+                            source: plugin ? undefined : sourceOfLesson(lesson),
+                            moduleTitle: showModules ? lessonModule : undefined,
+                          })}
+                          onSwipeRight={() => navigation.navigate('GrammarLesson', {
+                            id: lesson.id,
+                            title: lesson.title,
+                            source: plugin ? undefined : sourceOfLesson(lesson),
+                            moduleTitle: showModules ? lessonModule : undefined,
+                          })}
                           onPress={() => navigation.navigate('GrammarLesson', {
                             id: lesson.id,
                             title: lesson.title,
@@ -217,6 +229,7 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
+  chipTextActive: { color: colors.bg },
   section: {
     color: colors.accent,
     fontSize: font.heading,
@@ -232,6 +245,8 @@ const styles = StyleSheet.create({
     padding: gap.medium,
   },
   lessonHead: { flexDirection: 'row', alignItems: 'center', gap: gap.small, flexWrap: 'wrap' },
+  cardTitle: { color: colors.text, fontSize: font.body, fontWeight: '600', flexShrink: 1 },
+  muted: { color: '#D5E2F0', fontSize: 15, lineHeight: 22, marginTop: 6 },
   lessonNumber: {
     backgroundColor: colors.cardAlt,
     borderRadius: 8,
