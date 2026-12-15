@@ -1,11 +1,12 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Speech from 'expo-speech';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { bookContent, saveBookPosition } from '../api/client';
+import { API_URL, bookContent, saveBookPosition } from '../api/client';
 import { PronunciationCheck } from '../components/PronunciationCheck';
 import type { RootStack } from '../navigation/types';
 import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
@@ -16,13 +17,40 @@ type Props = NativeStackScreenProps<RootStack, 'BookReader'>;
 const PAGE_CHARS = 1200;
 
 const locale = (lang: string) => ({
-  en: 'en-US', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT',
+  en: 'en-US', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', ru: 'ru-RU',
 }[lang.toLowerCase()] ?? lang);
+
+const NATURAL_VOICE: Record<string, string> = {
+  en: 'en-US-AriaNeural',
+  de: 'de-DE-KatjaNeural',
+  es: 'es-ES-ElviraNeural',
+  fr: 'fr-FR-DeniseNeural',
+  it: 'it-IT-ElsaNeural',
+  ru: 'ru-RU-SvetlanaNeural',
+};
 
 const splitSentences = (paragraph: string) =>
   (paragraph.match(/[^.!?]+[.!?]+["'»)]*|[^.!?]+$/g) ?? [])
     .map((s) => s.trim())
     .filter((s) => s.length > 3);
+
+const splitForSpeech = (text: string, maxChars = 850) => {
+  const sentences = (text.match(/[^.!?]+[.!?]+["'»)]*\s*|[^.!?]+$/g) ?? [text])
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const chunks: string[] = [];
+  let chunk = '';
+  for (const sentence of sentences) {
+    if (chunk && `${chunk} ${sentence}`.length > maxChars) {
+      chunks.push(chunk);
+      chunk = sentence;
+    } else {
+      chunk = chunk ? `${chunk} ${sentence}` : sentence;
+    }
+  }
+  if (chunk) chunks.push(chunk);
+  return chunks;
+};
 
 /** Читалка с инструментами обучения: послушать, остановить, прочитать самому с оценкой. */
 export function BookReaderScreen({ route }: Props) {
@@ -37,6 +65,16 @@ export function BookReaderScreen({ route }: Props) {
   const [rate, setRate] = useState(0.9);
   const [selfCheck, setSelfCheck] = useState(false);
   const [paragraph, setParagraph] = useState(0);
+  const naturalPlayer = useRef<AudioPlayer | null>(null);
+  const readerRun = useRef(0);
+
+  const stopNatural = useCallback(() => {
+    if (naturalPlayer.current) {
+      naturalPlayer.current.pause();
+      naturalPlayer.current.remove();
+      naturalPlayer.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -52,9 +90,11 @@ export function BookReaderScreen({ route }: Props) {
       .finally(() => { if (alive) setLoading(false); });
     return () => {
       alive = false;
+      readerRun.current += 1;
       void Speech.stop();
+      stopNatural();
     };
-  }, [id]);
+  }, [id, stopNatural]);
 
   const pages = useMemo(() => {
     const paras = body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
@@ -90,7 +130,9 @@ export function BookReaderScreen({ route }: Props) {
   const go = (delta: number) => {
     if (!total) return;
     const next = Math.max(0, Math.min(total - 1, index + delta));
+    readerRun.current += 1;
     void Speech.stop();
+    stopNatural();
     setSpeaking(false);
     setSelfCheck(false);
     setParagraph(0);
@@ -98,32 +140,95 @@ export function BookReaderScreen({ route }: Props) {
     void saveBookPosition(id, next, 'reader').catch(() => undefined);
   };
 
-  const listen = () => {
-    if (!current) return;
-    setSelfCheck(false);
-    void Speech.stop();
-    void Speech.speak(current, {
+  const listenFallback = useCallback((text: string, run: number) => {
+    void Speech.speak(text, {
       language: locale(lang),
       rate,
-      onStart: () => setSpeaking(true),
-      onDone: () => setSpeaking(false),
-      onStopped: () => setSpeaking(false),
+      onDone: () => {
+        if (readerRun.current === run) setSpeaking(false);
+      },
+      onStopped: () => {
+        if (readerRun.current === run) setSpeaking(false);
+      },
+      onError: () => {
+        if (readerRun.current === run) setSpeaking(false);
+      },
     });
+  }, [lang, rate]);
+
+  const listen = async () => {
+    if (!current) return;
+    setSelfCheck(false);
+    readerRun.current += 1;
+    const run = readerRun.current;
+    void Speech.stop();
     setSpeaking(true);
+    stopNatural();
+
+    const chunks = splitForSpeech(current);
+    const code = lang.toLowerCase();
+    const voice = NATURAL_VOICE[code] ?? NATURAL_VOICE.en;
+
+    try {
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+        shouldPlayInBackground: false,
+      });
+
+      for (const chunk of chunks) {
+        if (readerRun.current !== run) return;
+        const url =
+          `${API_URL}/api/tts?text=${encodeURIComponent(chunk.slice(0, 1000))}` +
+          `&voice=${encodeURIComponent(voice)}&rate=${encodeURIComponent(rate.toFixed(2))}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`TTS ${response.status}`);
+        if (readerRun.current !== run) return;
+
+        await new Promise<void>((resolve, reject) => {
+          const player = createAudioPlayer({ uri: url });
+          naturalPlayer.current = player;
+          const finish = (cancelled = false) => {
+            if (naturalPlayer.current === player) naturalPlayer.current = null;
+            player.remove();
+            if (cancelled) reject(new Error('cancelled'));
+            else resolve();
+          };
+          player.addListener('playbackStatusUpdate', (status) => {
+            if (readerRun.current !== run) {
+              finish(true);
+            } else if (status.didJustFinish) {
+              finish();
+            }
+          });
+          player.play();
+        });
+      }
+      if (readerRun.current === run) setSpeaking(false);
+    } catch {
+      stopNatural();
+      if (readerRun.current === run) {
+        listenFallback(current, run);
+      }
+    }
   };
 
   const stop = () => {
+    readerRun.current += 1;
     void Speech.stop();
+    stopNatural();
     setSpeaking(false);
     // Остановить чтеца и сразу перейти к самостоятельному чтению абзаца.
     setSelfCheck(true);
   };
 
   const readMyself = useCallback(() => {
+    readerRun.current += 1;
     void Speech.stop();
+    stopNatural();
     setSpeaking(false);
     setSelfCheck(true);
-  }, []);
+  }, [stopNatural]);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -172,7 +277,13 @@ export function BookReaderScreen({ route }: Props) {
                 <Pressable
                   key={i}
                   style={[styles.chip, paragraph === i && styles.chipActive]}
-                  onPress={() => { setParagraph(i); void Speech.stop(); setSpeaking(false); }}
+                  onPress={() => {
+                    readerRun.current += 1;
+                    setParagraph(i);
+                    void Speech.stop();
+                    stopNatural();
+                    setSpeaking(false);
+                  }}
                 >
                   <Text style={[styles.chipText, paragraph === i && styles.chipTextActive]}>
                     АБЗАЦ {i + 1}
