@@ -653,6 +653,12 @@ export const dailyQuote = (lang = 'en', refresh = false) =>
     `/api/quotes/daily?lang=${encodeURIComponent(lang)}${refresh ? '&refresh=true' : ''}`,
   );
 
+/** Онлай́н-перевод отдельной цитаты через общий серверный кэш и UPLINK. */
+export const translateQuote = (text: string, src: string, dst: string) =>
+  apiGet<{ tr: string; approximate: boolean }>(
+    `/api/quotes/translate?text=${encodeURIComponent(text)}&src=${encodeURIComponent(src)}&dst=${encodeURIComponent(dst)}`,
+  );
+
 /** Книги: тот же серверный API, что полка веб-клиента и «Свой текст» десктопа. */
 export type BookFile = { uri: string; name: string; type?: string };
 export type BookDoc = { id: number; title: string; lang: string; source: string };

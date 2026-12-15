@@ -5,7 +5,8 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { API_URL, dailyQuote, type DailyQuote } from '../api/client';
+import { API_URL, dailyQuote, translateQuote, type DailyQuote } from '../api/client';
+import { useLanguage } from '../i18n/LanguageContext';
 import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 const LANGS = [
@@ -37,12 +38,17 @@ const sourceName = (source: string) =>
 /** Цитата дня на изучаемом языке — сервер сам берёт её из бесплатного источника. */
 export function QuotesScreen() {
   const styles = useSkinStyles(makeStyles);
+  const { interfaceLanguage } = useLanguage();
   const [lang, setLang] = useState('en');
   const [quote, setQuote] = useState<DailyQuote | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const [translation, setTranslation] = useState<string | null>(null);
+  const [translationApproximate, setTranslationApproximate] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [translationError, setTranslationError] = useState<string | null>(null);
   const naturalPlayer = useRef<AudioPlayer | null>(null);
 
   const stopNatural = useCallback(() => {
@@ -59,6 +65,10 @@ export function QuotesScreen() {
     stopNatural();
     setSpeaking(false);
     setSpeechError(null);
+    setTranslation(null);
+    setTranslationApproximate(false);
+    setTranslationError(null);
+    setTranslating(false);
     setLoading(true);
     setError(null);
     try {
@@ -79,6 +89,38 @@ export function QuotesScreen() {
     void Speech.stop();
     stopNatural();
   }, [stopNatural]);
+
+  useEffect(() => {
+    setTranslation(null);
+    setTranslationApproximate(false);
+    setTranslationError(null);
+  }, [interfaceLanguage]);
+
+  const translate = async () => {
+    if (!quote || translating) return;
+    if (translation) {
+      setTranslation(null);
+      setTranslationError(null);
+      setTranslationApproximate(false);
+      return;
+    }
+    const dst = interfaceLanguage || 'uk';
+    setTranslating(true);
+    setTranslationError(null);
+    try {
+      const result = await translateQuote(quote.text, quote.lang, dst);
+      if (result.tr) {
+        setTranslation(result.tr);
+        setTranslationApproximate(result.approximate);
+      } else {
+        setTranslationError('Перевод сейчас недоступен. Попробуйте ещё раз.');
+      }
+    } catch {
+      setTranslationError('Не удалось получить перевод.');
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const listen = async () => {
     if (!quote) return;
@@ -174,6 +216,32 @@ export function QuotesScreen() {
         {quote ? (
           <View style={styles.card}>
             <Text style={styles.quote}>«{quote.text}»</Text>
+            <View style={styles.row}>
+              <Pressable
+                style={[styles.action, styles.actionPrimary]}
+                onPress={() => void translate()}
+                disabled={translating}
+                accessibilityRole="button"
+                accessibilityLabel={translation ? 'Скрыть перевод цитаты' : 'Перевести цитату на язык интерфейса'}
+              >
+                <Text style={styles.actionPrimaryText}>
+                  {translating
+                    ? 'ПЕРЕВОДИМ…'
+                    : translation
+                      ? '■ СКРЫТЬ ПЕРЕВОД'
+                      : '🌐 ПЕРЕВОД НА ЯЗЫК ИНТЕРФЕЙСА'}
+                </Text>
+              </Pressable>
+            </View>
+            {translation ? (
+              <View style={styles.translationBox}>
+                <Text style={styles.translationLabel}>
+                  {translationApproximate ? 'Приблизительный перевод' : 'Перевод'} · {(interfaceLanguage || 'uk').toUpperCase()}
+                </Text>
+                <Text style={styles.translationText}>{translation}</Text>
+              </View>
+            ) : null}
+            {translationError ? <Text style={styles.error}>{translationError}</Text> : null}
             <Pressable
               style={[styles.action, styles.actionPrimary]}
               onPress={() => void listen()}
@@ -230,6 +298,16 @@ const makeStyles = () => StyleSheet.create({
     padding: gap.large,
   },
   quote: { color: colors.text, fontSize: 24, lineHeight: 34 },
+  translationBox: {
+    backgroundColor: colors.cardAlt,
+    borderColor: colors.line,
+    borderRadius: shape.card,
+    borderWidth: 1,
+    marginTop: gap.medium,
+    padding: gap.medium,
+  },
+  translationLabel: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
+  translationText: { color: colors.text, fontSize: font.body, lineHeight: 24, marginTop: gap.small },
   author: { color: colors.accent, fontSize: font.body, fontWeight: '700', marginTop: gap.medium },
   meta: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: gap.small },
   note: { color: colors.warning, fontSize: font.caption, lineHeight: 20, marginTop: gap.small },
