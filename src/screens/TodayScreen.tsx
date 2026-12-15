@@ -11,7 +11,7 @@ import { useAuth } from '../auth/AuthContext';
 import { contentSetWords, contentSets, practiceTasks, wordOfDay } from '../api/client';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack, RootTabs } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, gap, type as font, useSkinStyles } from '../theme';
 
 type Nav = NativeStackNavigationProp<RootStack> & BottomTabNavigationProp<RootTabs>;
 type TodayTarget = 'language' | 'word' | 'warehouse' | 'task' | 'activity';
@@ -56,6 +56,7 @@ const TODAY_MENU: Array<{
 
 /** Главная — только пункты меню, каждый ведёт в свой раздел. */
 export function TodayScreen() {
+  const styles = useSkinStyles(makeStyles);
   const { pilot } = useAuth();
   const { learningLanguage, learnOptions } = useLanguage();
   const sections = learnOptions.find((option) => option.code === learningLanguage)?.available_sections;
@@ -146,7 +147,7 @@ export function TodayScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   date: { color: colors.accent, fontSize: font.caption, letterSpacing: 1 },

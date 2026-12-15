@@ -13,7 +13,7 @@ import {
   type PracticeTask,
 } from '../api/client';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'TaskDetail'>;
 
@@ -34,6 +34,7 @@ const TYPE_LABEL: Record<PracticeItemType, string> = {
 
 /** Карточка задания: каждое слово и каждый пример имеют свой счёт повторений. */
 export function TaskDetailScreen({ route, navigation }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const id = route.params?.id ?? 0;
   const [task, setTask] = useState<PracticeTask | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -230,14 +231,14 @@ export function TaskDetailScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700', flexShrink: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: gap.small },
   badge: {
-    backgroundColor: colors.accentDark,
-    borderRadius: 8,
+    backgroundColor: colors.accentSoft,
+    borderRadius: shape.button,
     color: colors.accent,
     fontSize: 11,
     fontWeight: '700',
@@ -250,18 +251,18 @@ const styles = StyleSheet.create({
   deadline: { color: colors.warning, fontSize: font.caption, marginTop: 8 },
   error: { color: colors.danger, fontSize: font.caption, lineHeight: 20, marginTop: gap.medium },
   hint: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
-  card: { backgroundColor: colors.cardAlt, borderRadius: 14, marginTop: gap.medium, padding: gap.medium },
+  card: { backgroundColor: colors.cardAlt, borderRadius: shape.card, marginTop: gap.medium, padding: gap.medium },
   cardTitle: { color: colors.text, fontSize: font.body, fontWeight: '700' },
   progress: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
-  track: { backgroundColor: colors.line, borderRadius: 8, height: 8, marginTop: 10, overflow: 'hidden' },
+  track: { backgroundColor: colors.line, borderRadius: shape.button, height: 8, marginTop: 10, overflow: 'hidden' },
   fill: { backgroundColor: colors.accent, height: '100%' },
   done: { color: colors.accent, fontSize: font.caption, fontWeight: '700', marginTop: 8 },
   section: { color: colors.muted, fontSize: font.caption, fontWeight: '700', letterSpacing: 1, marginTop: gap.large, marginBottom: 6 },
   wordRow: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -272,8 +273,8 @@ const styles = StyleSheet.create({
   itemRow: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     alignItems: 'center',
     gap: gap.small,
@@ -286,20 +287,20 @@ const styles = StyleSheet.create({
   wordText: { flexShrink: 1 },
   wordEn: { color: colors.text, fontSize: font.body, fontWeight: '700' },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 2 },
-  smallTrack: { backgroundColor: colors.line, borderRadius: 6, height: 6, marginTop: 8, overflow: 'hidden' },
+  smallTrack: { backgroundColor: colors.line, borderRadius: shape.button, height: 6, marginTop: 8, overflow: 'hidden' },
   smallFill: { backgroundColor: colors.accent, height: '100%' },
   arrow: { color: colors.accent, fontSize: font.heading, fontWeight: '700', marginLeft: gap.small },
   manage: { flexDirection: 'row', gap: gap.small, marginTop: gap.large },
   manageButton: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flex: 1,
     paddingVertical: 13,
     alignItems: 'center',
   },
   manageText: { color: colors.text, fontSize: font.caption, fontWeight: '700' },
   deleteText: { color: colors.danger, fontSize: font.caption, fontWeight: '700' },
-  confirm: { backgroundColor: colors.cardAlt, borderRadius: 14, marginTop: gap.medium, padding: gap.medium },
+  confirm: { backgroundColor: colors.cardAlt, borderRadius: shape.card, marginTop: gap.medium, padding: gap.medium },
 });

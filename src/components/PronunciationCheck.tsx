@@ -19,7 +19,7 @@ import {
   type AsrStatus,
   type AsrUpload,
 } from '../api/client';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 export type PracticeSentence = { en: string; ru?: string };
 
@@ -73,6 +73,7 @@ export function PronunciationCheck({
   language = 'en-US',
   reportQuality = true,
 }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const [mode, setMode] = useState<Mode>(initialMode);
   const [sentenceIndex, setSentenceIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -462,11 +463,11 @@ export function PronunciationCheck({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 18,
+    borderRadius: shape.card,
     marginBottom: gap.medium,
     padding: gap.medium,
   },
@@ -474,7 +475,7 @@ const styles = StyleSheet.create({
   modes: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginTop: gap.medium },
   mode: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     minWidth: 72,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -482,13 +483,13 @@ const styles = StyleSheet.create({
   },
   modeActive: { backgroundColor: colors.accent },
   modeText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  modeTextActive: { color: colors.bg },
+  modeTextActive: { color: colors.onAccent },
   promptRow: { flexDirection: 'row', alignItems: 'flex-start', gap: gap.medium, marginTop: gap.medium },
   revealButton: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: shape.button,
+    borderWidth: shape.border,
     minWidth: 96,
     paddingHorizontal: 10,
     paddingVertical: 10,
@@ -496,7 +497,7 @@ const styles = StyleSheet.create({
   },
   revealButtonActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   revealButtonText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  revealButtonTextActive: { color: colors.bg },
+  revealButtonTextActive: { color: colors.onAccent },
   promptText: { flexShrink: 1 },
   promptLabel: { color: colors.muted, fontSize: font.caption, fontWeight: '700', letterSpacing: 1 },
   expected: { color: colors.text, fontSize: font.heading, lineHeight: 30, marginTop: 4 },
@@ -505,26 +506,26 @@ const styles = StyleSheet.create({
   link: { color: colors.accent, fontSize: font.caption },
   mic: {
     backgroundColor: colors.accent,
-    borderRadius: 14,
+    borderRadius: shape.card,
     marginTop: gap.medium,
     paddingVertical: 15,
     alignItems: 'center',
   },
   micActive: { backgroundColor: colors.danger },
-  micText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  micText: { color: colors.onAccent, fontSize: font.body, fontWeight: '700' },
   levelTrack: {
     backgroundColor: colors.bg,
-    borderRadius: 8,
+    borderRadius: shape.button,
     height: 8,
     marginTop: gap.medium,
     overflow: 'hidden',
   },
-  levelFill: { backgroundColor: colors.accent, height: 8, borderRadius: 8 },
+  levelFill: { backgroundColor: colors.accent, height: 8, borderRadius: shape.button },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: gap.small },
   error: { color: colors.danger, fontSize: font.caption, lineHeight: 20, marginTop: gap.small },
   result: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 14,
+    borderRadius: shape.card,
     marginTop: gap.medium,
     padding: gap.medium,
   },

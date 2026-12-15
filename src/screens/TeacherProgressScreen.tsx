@@ -13,7 +13,7 @@ import {
   type TeacherOverviewStudent,
 } from '../api/client';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'TeacherProgress'>;
 
@@ -21,6 +21,7 @@ const metric = (value: number | null | undefined) => Number(value) || 0;
 
 /** Сводка по группам: качество, количество и процент выполнения. */
 export function TeacherProgressScreen({ route }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const [groupId, setGroupId] = useState<number | null>(route.params?.groupId ?? null);
   const [groups, setGroups] = useState<TeacherGroup[]>([]);
   const [overview, setOverview] = useState<TeacherOverview | null>(null);
@@ -124,6 +125,7 @@ export function TeacherProgressScreen({ route }: Props) {
 }
 
 function Summary({ label, value }: { label: string; value: number | string }) {
+  const styles = useSkinStyles(makeStyles);
   return (
     <View style={styles.summaryItem}>
       <Text style={styles.summaryValue}>{value}</Text>
@@ -133,6 +135,7 @@ function Summary({ label, value }: { label: string; value: number | string }) {
 }
 
 function StudentRow({ student }: { student: TeacherOverviewStudent }) {
+  const styles = useSkinStyles(makeStyles);
   return (
     <View style={styles.studentRow}>
       <View style={styles.studentText}>
@@ -153,7 +156,7 @@ function StudentRow({ student }: { student: TeacherOverviewStudent }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -163,19 +166,19 @@ const styles = StyleSheet.create({
   chip: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  chipTextActive: { color: colors.bg },
+  chipTextActive: { color: colors.onAccent },
   section: { color: colors.muted, fontSize: font.caption, fontWeight: '700', letterSpacing: 1, marginTop: gap.large, marginBottom: 6 },
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small },
   summaryItem: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 14,
+    borderRadius: shape.card,
     flex: 1,
     minWidth: 96,
     padding: gap.medium,
@@ -187,8 +190,8 @@ const styles = StyleSheet.create({
   studentRow: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     alignItems: 'center',
     gap: gap.small,
@@ -201,8 +204,8 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 2 },
   metric: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   badge: {
-    backgroundColor: colors.accentDark,
-    borderRadius: 8,
+    backgroundColor: colors.accentSoft,
+    borderRadius: shape.button,
     color: colors.accent,
     fontSize: 11,
     fontWeight: '700',

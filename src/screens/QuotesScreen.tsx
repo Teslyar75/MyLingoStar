@@ -4,7 +4,7 @@ import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { dailyQuote, type DailyQuote } from '../api/client';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 const LANGS = [
   { id: 'en', label: 'English' },
@@ -20,6 +20,7 @@ const sourceName = (source: string) =>
 
 /** Цитата дня на изучаемом языке — сервер сам берёт её из бесплатного источника. */
 export function QuotesScreen() {
+  const styles = useSkinStyles(makeStyles);
   const [lang, setLang] = useState('en');
   const [quote, setQuote] = useState<DailyQuote | null>(null);
   const [loading, setLoading] = useState(true);
@@ -102,7 +103,7 @@ export function QuotesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -111,19 +112,19 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginTop: gap.small },
   chip: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   chipActive: { backgroundColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  chipTextActive: { color: colors.bg },
+  chipTextActive: { color: colors.onAccent },
   loading: { marginTop: gap.large },
   error: { color: colors.danger, fontSize: font.caption, lineHeight: 20, marginTop: gap.medium },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 16,
+    borderRadius: shape.card,
     marginTop: gap.large,
     padding: gap.large,
   },
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginTop: gap.large },
   action: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },

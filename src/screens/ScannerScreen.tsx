@@ -16,7 +16,7 @@ import {
 import { PronunciationCheck } from '../components/PronunciationCheck';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'Scanner'>;
 
@@ -32,6 +32,7 @@ const SPEECH_LOCALE: Record<string, string> = {
 };
 
 export function ScannerScreen({ route }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const { learningLanguage, t } = useLanguage();
   const isPluginLanguage = !!learningLanguage && learningLanguage !== 'en';
   const initial = route.params?.word ?? '';
@@ -154,7 +155,7 @@ export function ScannerScreen({ route }: Props) {
           />
           <Pressable style={styles.searchButton} onPress={() => void search(query)}>
             {loading ? (
-              <ActivityIndicator color={colors.bg} />
+              <ActivityIndicator color={colors.onAccent} />
             ) : (
               <Text style={styles.searchButtonText}>Найти</Text>
             )}
@@ -302,7 +303,7 @@ export function ScannerScreen({ route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -312,8 +313,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 14,
+    borderWidth: shape.border,
+    borderRadius: shape.card,
     color: colors.text,
     fontSize: font.body,
     paddingHorizontal: gap.medium,
@@ -321,25 +322,25 @@ const styles = StyleSheet.create({
   },
   searchButton: {
     backgroundColor: colors.accent,
-    borderRadius: 14,
+    borderRadius: shape.card,
     justifyContent: 'center',
     minWidth: 90,
     paddingHorizontal: gap.medium,
   },
-  searchButtonText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  searchButtonText: { color: colors.onAccent, fontSize: font.body, fontWeight: '700' },
   error: { color: colors.danger, fontSize: font.body, marginBottom: gap.medium },
   status: { color: colors.accent, fontSize: font.caption, marginBottom: gap.medium },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 18,
+    borderRadius: shape.card,
     marginBottom: gap.medium,
     padding: gap.medium,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginBottom: 10 },
   chip: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 10,
+    borderRadius: shape.button,
     color: colors.muted,
     fontSize: font.caption,
     overflow: 'hidden',
@@ -361,8 +362,8 @@ const styles = StyleSheet.create({
   revealButton: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: shape.button,
+    borderWidth: shape.border,
     minWidth: 92,
     paddingHorizontal: 10,
     paddingVertical: 9,
@@ -370,7 +371,7 @@ const styles = StyleSheet.create({
   },
   revealButtonActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   revealButtonText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  revealButtonTextActive: { color: colors.bg },
+  revealButtonTextActive: { color: colors.onAccent },
   revealText: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   hint: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
   body: { color: colors.text, fontSize: font.body, lineHeight: 24, marginTop: 6 },
@@ -379,7 +380,7 @@ const styles = StyleSheet.create({
   speakRow: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginTop: gap.medium },
   softButton: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
@@ -388,12 +389,12 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', gap: gap.small, marginTop: gap.medium },
   action: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     flex: 1,
     paddingVertical: 13,
     alignItems: 'center',
   },
-  actionKnown: { backgroundColor: colors.accentDark },
+  actionKnown: { backgroundColor: colors.accentSoft },
   actionPlain: { backgroundColor: colors.cardAlt },
   actionText: { color: colors.text, fontSize: font.caption, fontWeight: '700' },
   actionTextOn: { color: colors.accent },

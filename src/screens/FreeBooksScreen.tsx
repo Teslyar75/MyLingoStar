@@ -13,7 +13,7 @@ import {
   type CatalogBook,
 } from '../api/client';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Nav = NativeStackNavigationProp<RootStack, 'FreeBooks'>;
 type Mode = 'popular' | 'search' | 'cefr';
@@ -30,6 +30,7 @@ const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 /** Каталог свободных книг из веб-версии: те же /api/catalog/gutenberg/*, без второй копии. */
 export function FreeBooksScreen() {
+  const styles = useSkinStyles(makeStyles);
   const navigation = useNavigation<Nav>();
   const [mode, setMode] = useState<Mode>('popular');
   const [lang, setLang] = useState('en');
@@ -220,7 +221,7 @@ export function FreeBooksScreen() {
               onPress={() => void importBook(book)}
             >
               {busyId === book.id ? (
-                <ActivityIndicator color={colors.bg} />
+                <ActivityIndicator color={colors.onAccent} />
               ) : (
                 <Text style={styles.downloadText}>⇩ СКАЧАТЬ НА ПОЛКУ</Text>
               )}
@@ -242,7 +243,7 @@ export function FreeBooksScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -254,19 +255,19 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginTop: gap.small },
   chip: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   chipActive: { backgroundColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  chipTextActive: { color: colors.bg },
+  chipTextActive: { color: colors.onAccent },
   search: { flexDirection: 'row', gap: gap.small, alignItems: 'center', marginTop: gap.small },
   input: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     color: colors.text,
     flex: 1,
     fontSize: font.body,
@@ -275,15 +276,15 @@ const styles = StyleSheet.create({
   },
   searchButton: {
     backgroundColor: colors.accent,
-    borderRadius: 12,
+    borderRadius: shape.card,
     paddingHorizontal: 16,
     paddingVertical: 13,
   },
-  searchText: { color: colors.bg, fontSize: font.caption, fontWeight: '700' },
+  searchText: { color: colors.onAccent, fontSize: font.caption, fontWeight: '700' },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 16,
+    borderRadius: shape.card,
     marginTop: gap.medium,
     padding: gap.medium,
   },
@@ -291,8 +292,8 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   badge: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.accentDark,
-    borderRadius: 8,
+    backgroundColor: colors.accentSoft,
+    borderRadius: shape.button,
     color: colors.accent,
     fontSize: font.caption,
     fontWeight: '700',
@@ -302,12 +303,12 @@ const styles = StyleSheet.create({
   },
   download: {
     backgroundColor: colors.accent,
-    borderRadius: 12,
+    borderRadius: shape.card,
     marginTop: gap.small,
     paddingVertical: 12,
     alignItems: 'center',
   },
-  downloadText: { color: colors.bg, fontSize: font.caption, fontWeight: '700' },
+  downloadText: { color: colors.onAccent, fontSize: font.caption, fontWeight: '700' },
   more: { alignSelf: 'flex-start', marginTop: gap.medium },
   moreText: { color: colors.accent, fontSize: font.caption, fontWeight: '700' },
 });

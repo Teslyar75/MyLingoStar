@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '../i18n/T';
-import { colors, gap, type as font } from '../theme';
+import { colors, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = {
   word: string;
@@ -32,6 +32,7 @@ export function SwipeWordRow({
   leftLabel = 'НЕ ЗНАЮ',
   rightLabel = 'ЗНАЮ',
 }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const tx = useRef(new Animated.Value(0)).current;
   const handlers = useRef({ onSwipeLeft, onSwipeRight, tx });
   handlers.current = { onSwipeLeft, onSwipeRight, tx };
@@ -85,7 +86,7 @@ export function SwipeWordRow({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   wrap: { borderTopColor: colors.line, borderTopWidth: 1, overflow: 'hidden' },
   action: {
     alignItems: 'center',
@@ -96,9 +97,9 @@ const styles = StyleSheet.create({
     top: 0,
   },
   actionLeft: { backgroundColor: colors.danger, right: 0 },
-  actionRight: { backgroundColor: colors.accentDark, left: 0 },
+  actionRight: { backgroundColor: colors.accentSoft, left: 0 },
   actionText: { color: colors.accent, fontSize: font.caption, fontWeight: '800', letterSpacing: 1 },
-  actionTextLeft: { color: colors.bg },
+  actionTextLeft: { color: colors.onAccent },
   row: { backgroundColor: colors.card },
   rowInner: {
     alignItems: 'center',

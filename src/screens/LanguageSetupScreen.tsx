@@ -10,7 +10,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { LanguageOption } from '../api/client';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Text } from '../i18n/T';
-import { colors, gap, type as font } from '../theme';
+import { SkinSection } from '../components/SkinPicker';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 function OptionList({
   options,
@@ -21,6 +22,7 @@ function OptionList({
   value: string;
   onPick: (code: string) => void;
 }) {
+  const styles = useSkinStyles(makeStyles);
   return (
     <View style={styles.options}>
       {options.map((option) => {
@@ -48,6 +50,7 @@ function OptionList({
 }
 
 export function LanguageSetupScreen() {
+  const styles = useSkinStyles(makeStyles);
   const {
     learnOptions,
     uiOptions,
@@ -101,9 +104,12 @@ export function LanguageSetupScreen() {
         <OptionList options={uiOptions} value={ui} onPick={preview} />
 
         {error ? <Text style={styles.error}>{t(error)}</Text> : null}
+
+        <SkinSection hint="Скин — это цвета и форма приложения. Его можно сменить в любой момент в профиле." />
+
         <Pressable style={styles.save} onPress={onSave} disabled={busy}>
           {busy ? (
-            <ActivityIndicator color={colors.bg} />
+            <ActivityIndicator color={colors.onAccent} />
           ) : (
             <Text style={styles.saveText}>{t('Продолжить')}</Text>
           )}
@@ -113,7 +119,7 @@ export function LanguageSetupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 48 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -125,8 +131,8 @@ const styles = StyleSheet.create({
     width: 96,
     paddingVertical: 12,
     paddingHorizontal: 6,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     borderColor: colors.line,
     backgroundColor: colors.card,
     alignItems: 'center',
@@ -134,15 +140,15 @@ const styles = StyleSheet.create({
   optionActive: { borderColor: colors.accent, backgroundColor: colors.accent },
   flag: { fontSize: 34, lineHeight: 42 },
   optionName: { color: colors.text, fontSize: font.caption, fontWeight: '600', marginTop: 4 },
-  optionNameActive: { color: colors.bg },
+  optionNameActive: { color: colors.onAccent },
   optionCode: { color: colors.muted, fontSize: font.caption, marginTop: 2 },
-  error: { color: '#ff9b9b', fontSize: font.caption, marginTop: 16 },
+  error: { color: colors.danger, fontSize: font.caption, marginTop: 16 },
   save: {
     marginTop: 24,
     paddingVertical: 14,
-    borderRadius: 12,
+    borderRadius: shape.card,
     backgroundColor: colors.accent,
     alignItems: 'center',
   },
-  saveText: { color: colors.bg, fontWeight: '700', fontSize: font.body },
+  saveText: { color: colors.onAccent, fontWeight: '700', fontSize: font.body },
 });

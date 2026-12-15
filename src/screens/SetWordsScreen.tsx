@@ -8,7 +8,7 @@ import { SwipeWordRow } from '../components/SwipeWordRow';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Text } from '../i18n/T';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'SetWords'>;
 type SortView = 'main' | 'known' | 'unknown';
@@ -23,6 +23,7 @@ type Counts = { main: number; known: number; unknown: number };
  * возвращает слово в основной список. Ничего не грузим заранее: по 24 слова.
  */
 export function SetWordsScreen({ route, navigation }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const { id, title } = route.params;
   const { t, learningLanguage } = useLanguage();
   const canSort = !learningLanguage || learningLanguage === 'en';
@@ -194,7 +195,7 @@ export function SetWordsScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -206,23 +207,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flex: 1,
     paddingHorizontal: 6,
     paddingVertical: 10,
   },
   plateActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  plateKnown: { backgroundColor: colors.accentDark, borderColor: colors.accent },
+  plateKnown: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
   plateUnknown: { backgroundColor: colors.danger, borderColor: colors.danger },
   plateLabel: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  plateLabelActive: { color: colors.bg },
+  plateLabelActive: { color: colors.onAccent },
   plateCount: { color: colors.text, fontSize: font.heading, fontWeight: '800', marginTop: 2 },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     padding: gap.medium,
   },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 4 },

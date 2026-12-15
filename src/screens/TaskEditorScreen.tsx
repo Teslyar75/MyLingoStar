@@ -33,7 +33,7 @@ import {
   type WarehouseCard,
 } from '../api/client';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'TaskEditor'>;
 type Source = 'frequency' | 'cefr' | 'grammar' | 'warehouse' | 'verbs';
@@ -90,6 +90,7 @@ const toDraft = (item: PracticeItem | DraftItem): DraftItem => {
 };
 
 function Step({ number, title, hint }: { number: string; title: string; hint: string }) {
+  const styles = useSkinStyles(makeStyles);
   return (
     <View style={styles.step}>
       <View style={styles.stepNumber}><Text style={styles.stepNumberText}>{number}</Text></View>
@@ -106,6 +107,7 @@ function Step({ number, title, hint }: { number: string; title: string; hint: st
  * Слова не копируются: берём id и примеры из общего бэкенда.
  */
 export function TaskEditorScreen({ route, navigation }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const editId = route.params?.id;
   const isTeacher = route.params?.teacher === true;
   const groupId = route.params?.groupId;
@@ -970,7 +972,7 @@ type CefrLevelDetailRow = {
   translation?: string;
 };
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -979,12 +981,12 @@ const styles = StyleSheet.create({
   stepNumber: {
     alignItems: 'center',
     backgroundColor: colors.accent,
-    borderRadius: 12,
+    borderRadius: shape.card,
     height: 28,
     justifyContent: 'center',
     width: 28,
   },
-  stepNumberText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  stepNumberText: { color: colors.onAccent, fontSize: font.body, fontWeight: '700' },
   stepText: { flexShrink: 1 },
   stepTitle: { color: colors.text, fontSize: font.body, fontWeight: '700' },
   label: { color: colors.muted, fontSize: font.caption, fontWeight: '700', letterSpacing: 1, marginTop: gap.medium, marginBottom: 6 },
@@ -992,8 +994,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.cardAlt,
     borderColor: colors.accent,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: shape.button,
+    borderWidth: shape.border,
     marginTop: gap.small,
     paddingVertical: 10,
   },
@@ -1002,8 +1004,8 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     color: colors.text,
     fontSize: font.body,
     paddingHorizontal: gap.medium,
@@ -1014,22 +1016,22 @@ const styles = StyleSheet.create({
   chip: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipLocked: { opacity: 0.55 },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  chipTextActive: { color: colors.bg },
+  chipTextActive: { color: colors.onAccent },
   searchRow: { flexDirection: 'row', gap: gap.small, marginTop: gap.medium },
   searchInput: { flex: 1 },
   wordRow: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1037,7 +1039,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: gap.medium,
     paddingVertical: 12,
   },
-  wordRowActive: { backgroundColor: colors.accentDark, borderColor: colors.accent },
+  wordRowActive: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
   wordText: { flexShrink: 1 },
   wordEn: { color: colors.text, fontSize: font.body, fontWeight: '700' },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 2 },
@@ -1045,8 +1047,8 @@ const styles = StyleSheet.create({
   smallButton: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: shape.button,
+    borderWidth: shape.border,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
@@ -1054,7 +1056,7 @@ const styles = StyleSheet.create({
   checkButton: { alignItems: 'center', justifyContent: 'center', minWidth: 28, paddingVertical: 8 },
   more: { alignItems: 'center', marginTop: gap.medium, paddingVertical: 12 },
   moreText: { color: colors.accent, fontSize: font.caption, fontWeight: '700' },
-  selectedBox: { backgroundColor: colors.cardAlt, borderRadius: 14, marginTop: gap.medium, padding: gap.medium },
+  selectedBox: { backgroundColor: colors.cardAlt, borderRadius: shape.card, marginTop: gap.medium, padding: gap.medium },
   selectedHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: gap.small },
   selectedTitle: { color: colors.accent, fontSize: font.caption, fontWeight: '700' },
   clear: { color: colors.muted, fontSize: font.caption, textDecorationLine: 'underline' },
@@ -1063,7 +1065,7 @@ const styles = StyleSheet.create({
   pickLabel: { color: colors.text, fontSize: font.caption, flexShrink: 1 },
   pickRemove: { color: colors.muted, fontSize: font.body, marginLeft: 'auto' },
   error: { color: colors.danger, fontSize: font.caption, lineHeight: 20, marginTop: gap.medium },
-  save: { backgroundColor: colors.accent, borderRadius: 14, marginTop: gap.large, paddingVertical: 16, alignItems: 'center' },
+  save: { backgroundColor: colors.accent, borderRadius: shape.card, marginTop: gap.large, paddingVertical: 16, alignItems: 'center' },
   saveBusy: { opacity: 0.6 },
-  saveText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  saveText: { color: colors.onAccent, fontSize: font.body, fontWeight: '700' },
 });

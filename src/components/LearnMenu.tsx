@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Text } from '../i18n/T';
 
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 /** Одинаковый набор пунктов на «Сегодня» и в «Учить». */
 export type LearnMenuTarget =
@@ -82,6 +82,7 @@ export function MenuCard({
   hint: string;
   onPress: () => void;
 }) {
+  const styles = useSkinStyles(makeStyles);
   return (
     <Pressable style={styles.item} onPress={onPress}>
       <Text style={styles.icon}>{icon}</Text>
@@ -138,12 +139,12 @@ export function LearnMenu({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   item: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     alignItems: 'center',
     gap: gap.medium,

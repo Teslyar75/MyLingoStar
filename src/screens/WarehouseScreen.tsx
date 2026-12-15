@@ -13,7 +13,7 @@ import {
 } from '../api/client';
 import { PronunciationCheck } from '../components/PronunciationCheck';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Nav = NativeStackNavigationProp<RootStack, 'Warehouse'>;
 type State = 'today' | 'shelf' | 'away' | 'done';
@@ -28,6 +28,7 @@ const GOALS = [5, 10, 15, 20];
 
 /** Склад карточек: тот же зачёт, что в десктопе, но без трёх колонок. */
 export function WarehouseScreen() {
+  const styles = useSkinStyles(makeStyles);
   const navigation = useNavigation<Nav>();
   const [state, setState] = useState<State>('today');
   const [bundle, setBundle] = useState<WarehouseBundle | null>(null);
@@ -186,7 +187,7 @@ export function WarehouseScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -195,8 +196,8 @@ const styles = StyleSheet.create({
   tab: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     gap: 6,
     paddingHorizontal: 12,
@@ -205,12 +206,12 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   tabText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
   tabCount: { color: colors.muted, fontSize: font.caption },
-  tabTextActive: { color: colors.bg },
+  tabTextActive: { color: colors.onAccent },
   error: { color: colors.danger, fontSize: font.caption, marginBottom: gap.medium },
   empty: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 16,
+    borderRadius: shape.card,
     marginBottom: gap.medium,
     padding: gap.medium,
   },
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 18,
+    borderRadius: shape.card,
     marginBottom: gap.medium,
     padding: gap.medium,
   },
@@ -231,8 +232,8 @@ const styles = StyleSheet.create({
   revealButton: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: shape.button,
+    borderWidth: shape.border,
     minWidth: 92,
     paddingHorizontal: 10,
     paddingVertical: 9,
@@ -240,23 +241,23 @@ const styles = StyleSheet.create({
   },
   revealButtonActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   revealButtonText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  revealButtonTextActive: { color: colors.bg },
+  revealButtonTextActive: { color: colors.onAccent },
   hintText: { color: colors.muted, fontSize: font.caption, lineHeight: 20, flexShrink: 1, paddingTop: 9 },
   progressLabel: { color: colors.text, fontSize: font.caption, marginTop: gap.small },
-  track: { backgroundColor: colors.bg, borderRadius: 8, height: 8, marginTop: 6, overflow: 'hidden' },
-  fill: { backgroundColor: colors.accent, borderRadius: 8, height: 8 },
+  track: { backgroundColor: colors.bg, borderRadius: shape.button, height: 8, marginTop: 6, overflow: 'hidden' },
+  fill: { backgroundColor: colors.accent, borderRadius: shape.button, height: 8 },
   goalToggle: { alignSelf: 'flex-start', marginTop: gap.small },
   checkToggle: { alignSelf: 'flex-start', marginTop: gap.medium },
   goalRow: { flexDirection: 'row', gap: gap.small, marginTop: gap.small },
   goalChip: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 10,
+    borderRadius: shape.button,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
   goalChipActive: { backgroundColor: colors.accent },
   goalChipText: { color: colors.text, fontSize: font.caption, fontWeight: '700' },
-  goalChipTextActive: { color: colors.bg },
+  goalChipTextActive: { color: colors.onAccent },
   link: { color: colors.accent, fontSize: font.caption },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
 });

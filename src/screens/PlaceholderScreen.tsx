@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, gap, type as font } from '../theme';
+import { colors, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = {
   title: string;
@@ -12,6 +12,7 @@ type Props = {
 
 /** Экран-заготовка: честно показывает план, а не выдуманные данные. */
 export function PlaceholderScreen({ title, lead, items }: Props) {
+  const styles = useSkinStyles(makeStyles);
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -28,7 +29,7 @@ export function PlaceholderScreen({ title, lead, items }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },

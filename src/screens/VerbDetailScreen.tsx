@@ -7,12 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { englishVerb, type VerbTense } from '../api/client';
 import { PronunciationCheck } from '../components/PronunciationCheck';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'VerbDetail'>;
 
 /** Отдельное окно выбранного глагола: примеры и работа с ними сразу на экране. */
 export function VerbDetailScreen({ route }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const lemma = route.params.lemma;
   const [detail, setDetail] = useState<{ tenses: VerbTense[]; verb: { ru?: string; s?: string; ing?: string; v2?: string; v3?: string; ipa?: string } } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -107,7 +108,7 @@ export function VerbDetailScreen({ route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -124,8 +125,8 @@ const styles = StyleSheet.create({
   tense: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     marginTop: gap.small,
     padding: gap.medium,
   },
