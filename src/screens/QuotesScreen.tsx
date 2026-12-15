@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import * as Speech from 'expo-speech';
 import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,6 +16,11 @@ const LANGS = [
   { id: 'ru', label: 'Русский' },
 ];
 
+/** Голос для озвучивания: цитата читается на своём языке (`quote.lang`). */
+const SPEECH_LOCALE: Record<string, string> = {
+  en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', ru: 'ru-RU',
+};
+
 const sourceName = (source: string) =>
   source === 'wikiquote' ? 'Wikiquote · общественное достояние по лицензии CC BY-SA' : 'ZenQuotes';
 
@@ -25,8 +31,14 @@ export function QuotesScreen() {
   const [quote, setQuote] = useState<DailyQuote | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const [speechError, setSpeechError] = useState<string | null>(null);
 
   const load = useCallback(async (nextLang: string, refresh = false) => {
+    // Новая цитата — прежнюю озвучку останавливаем.
+    void Speech.stop();
+    setSpeaking(false);
+    setSpeechError(null);
     setLoading(true);
     setError(null);
     try {
@@ -41,6 +53,32 @@ export function QuotesScreen() {
   useEffect(() => {
     void load(lang);
   }, [lang, load]);
+
+  // Уход с экрана — голос замолкает.
+  useEffect(() => () => { void Speech.stop(); }, []);
+
+  const listen = async () => {
+    if (!quote) return;
+    setSpeechError(null);
+    if (speaking) {
+      void Speech.stop();
+      setSpeaking(false);
+      return;
+    }
+    setSpeaking(true);
+    try {
+      await Speech.speak(quote.text, {
+        language: SPEECH_LOCALE[quote.lang] ?? quote.lang,
+        rate: 0.9,
+        onDone: () => setSpeaking(false),
+        onStopped: () => setSpeaking(false),
+        onError: () => setSpeaking(false),
+      });
+    } catch {
+      setSpeaking(false);
+      setSpeechError('Не удалось озвучить цитату: на этом устройстве нет голоса для этого языка.');
+    }
+  };
 
   const share = async () => {
     if (!quote) return;
@@ -83,6 +121,16 @@ export function QuotesScreen() {
         {quote ? (
           <View style={styles.card}>
             <Text style={styles.quote}>«{quote.text}»</Text>
+            <Pressable
+              style={[styles.action, styles.actionPrimary]}
+              onPress={() => void listen()}
+              disabled={!quote.text}
+              accessibilityRole="button"
+              accessibilityLabel={speaking ? 'Остановить озвучивание' : 'Озвучить цитату'}
+            >
+              <Text style={styles.actionPrimaryText}>{speaking ? '■ ОСТАНОВИТЬ' : '▶ ОЗВУЧИТЬ'}</Text>
+            </Pressable>
+            {speechError ? <Text style={styles.error}>{speechError}</Text> : null}
             <Text style={styles.author}>— {quote.author || 'Автор не указан'}</Text>
             <Text style={styles.meta}>
               {quote.lang.toUpperCase()} · {sourceName(quote.source)} · {quote.date}
@@ -140,4 +188,6 @@ const makeStyles = () => StyleSheet.create({
     paddingVertical: 12,
   },
   actionText: { color: colors.accent, fontSize: font.caption, fontWeight: '700' },
+  actionPrimary: { backgroundColor: colors.accent, marginTop: gap.medium, alignSelf: 'flex-start' },
+  actionPrimaryText: { color: colors.onAccent, fontSize: font.caption, fontWeight: '700' },
 });
