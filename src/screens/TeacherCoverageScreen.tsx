@@ -14,7 +14,7 @@ import {
   type TeacherStudent,
 } from '../api/client';
 import { useLanguage } from '../i18n/LanguageContext';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 const CEFR = ['A1', 'A2', 'B1.1', 'B1.2', 'B2.1', 'B2.2', 'C1', 'C2'];
 const SETS = ['top-1000', 'top-3000', 'top-10000', 'top-20000', 'dev-interview'];
@@ -24,6 +24,7 @@ type System = 'cefr' | 'frequency';
 
 /** Покрытие курса: что назначил преподаватель и что проработал ученик. */
 export function TeacherCoverageScreen() {
+  const styles = useSkinStyles(makeStyles);
   const { t } = useLanguage();
   const [system, setSystem] = useState<System>('cefr');
   const [ref, setRef] = useState('A1');
@@ -255,7 +256,7 @@ function kindLabel(kind: string, t: (text: string) => string): string {
   return t('Упражнения');
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -265,20 +266,20 @@ const styles = StyleSheet.create({
   chip: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  chipTextActive: { color: colors.bg },
+  chipTextActive: { color: colors.onAccent },
   section: { color: colors.muted, fontSize: font.caption, fontWeight: '700', letterSpacing: 1, marginTop: gap.large, marginBottom: 6 },
   kindCard: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     marginTop: gap.small,
     padding: gap.medium,
   },

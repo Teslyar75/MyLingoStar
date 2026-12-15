@@ -34,13 +34,16 @@ import { TodayScreen } from './src/screens/TodayScreen';
 import { VerbDetailScreen } from './src/screens/VerbDetailScreen';
 import { VerbScreen } from './src/screens/VerbScreen';
 import { WarehouseScreen } from './src/screens/WarehouseScreen';
-import { colors } from './src/theme';
+import { colors, useSkin } from './src/theme';
+import { SkinProvider } from './src/theme/SkinContext';
 
 const Tab = createBottomTabNavigator<RootTabs>();
 const Stack = createNativeStackNavigator<RootStack>();
 
 function MainTabs() {
   const { t } = useLanguage();
+  /** Скин читается здесь, чтобы вкладки перекрашивались сразу после выбора. */
+  useSkin();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -68,16 +71,22 @@ function TabIcon({ glyph }: { glyph: string }) {
   return <Text style={styles.tabIcon}>{glyph}</Text>;
 }
 
-const screenOptions = {
-  contentStyle: { backgroundColor: colors.bg },
-  headerStyle: { backgroundColor: colors.card },
-  headerTintColor: colors.text,
-  headerTitleStyle: { fontWeight: '600' as const },
-};
+const styles = StyleSheet.create({
+  loading: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  tabIcon: { fontSize: 20 },
+});
 
 function Root() {
   const { ready, pilot } = useAuth();
   const { ready: languageReady, needsSetup, t, learningLanguage } = useLanguage();
+  /** Шапки экранов собираются из цветов текущего скина. */
+  const { skin } = useSkin();
+  const screenOptions = {
+    contentStyle: { backgroundColor: colors.bg },
+    headerStyle: { backgroundColor: colors.card },
+    headerTintColor: colors.text,
+    headerTitleStyle: { fontWeight: '600' as const },
+  };
   if (!ready || !languageReady) {
     return (
       <View style={styles.loading}>
@@ -91,7 +100,7 @@ function Root() {
   return (
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
-      <Stack.Screen name="LanguageSetup" component={LanguageSetupScreen} options={{ title: t('Язык обучения и интерфейс') }} />
+      <Stack.Screen name="LanguageSetup" component={LanguageSetupScreen} options={{ title: t('Язык обучения и интерфейса') }} />
       <Stack.Screen name="Scanner" component={ScannerScreen} options={{ title: t('Сканер') }} />
       <Stack.Screen name="Warehouse" component={WarehouseScreen} options={{ title: t('Склад') }} />
       <Stack.Screen name="Activity" component={ActivityScreen} options={{ title: t('Активность') }} />
@@ -124,22 +133,25 @@ function Root() {
   );
 }
 
+/** Светлым скинам нужна тёмная системная строка. */
+function AppStatusBar() {
+  const { skin } = useSkin();
+  return <StatusBar style={skin.tone === 'light' ? 'dark' : 'light'} />;
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <LanguageProvider>
-          <NavigationContainer>
-            <Root />
-          </NavigationContainer>
-        </LanguageProvider>
-        <StatusBar style="light" />
-      </AuthProvider>
+      <SkinProvider>
+        <AuthProvider>
+          <LanguageProvider>
+            <NavigationContainer>
+              <Root />
+            </NavigationContainer>
+          </LanguageProvider>
+        </AuthProvider>
+        <AppStatusBar />
+      </SkinProvider>
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  loading: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
-  tabIcon: { fontSize: 20 },
-});

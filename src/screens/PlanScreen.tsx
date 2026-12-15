@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { practiceTasks, type PracticeTask } from '../api/client';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Nav = NativeStackNavigationProp<RootStack, 'Tabs'>;
 type Filter = 'all' | 'assigned' | 'created' | 'own';
@@ -27,6 +27,7 @@ const ROLE: Record<PracticeTask['role'], string> = {
 
 /** Корзина заданий: один список и для своих задач, и для задач преподавателя. */
 export function PlanScreen() {
+  const styles = useSkinStyles(makeStyles);
   const navigation = useNavigation<Nav>();
   const [tasks, setTasks] = useState<PracticeTask[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
@@ -139,36 +140,36 @@ export function PlanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
   lead: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: 6, marginBottom: gap.large },
   create: {
     backgroundColor: colors.accent,
-    borderRadius: 14,
+    borderRadius: shape.card,
     paddingVertical: 16,
     alignItems: 'center',
     marginBottom: gap.large,
   },
-  createText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  createText: { color: colors.onAccent, fontSize: font.body, fontWeight: '700' },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginBottom: gap.medium },
   filter: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
   filterActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   filterText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  filterTextActive: { color: colors.bg },
+  filterTextActive: { color: colors.onAccent },
   error: { color: colors.danger, fontSize: font.caption, marginBottom: gap.medium },
   empty: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 16,
+    borderRadius: shape.card,
     marginBottom: gap.medium,
     padding: gap.medium,
   },
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 18,
+    borderRadius: shape.card,
     marginBottom: gap.medium,
     padding: gap.medium,
   },
@@ -184,8 +185,8 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.text, fontSize: font.heading, fontWeight: '700', flexShrink: 1 },
   headRight: { alignItems: 'center', flexDirection: 'row', gap: gap.small },
   badge: {
-    backgroundColor: colors.accentDark,
-    borderRadius: 8,
+    backgroundColor: colors.accentSoft,
+    borderRadius: shape.button,
     color: colors.accent,
     fontSize: 11,
     fontWeight: '700',
@@ -196,7 +197,7 @@ const styles = StyleSheet.create({
   arrow: { color: colors.accent, fontSize: font.heading },
   meta: { color: colors.accent, fontSize: font.caption, marginTop: 6 },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
-  track: { backgroundColor: colors.bg, borderRadius: 8, height: 8, marginTop: gap.medium, overflow: 'hidden' },
-  fill: { backgroundColor: colors.accent, borderRadius: 8, height: 8 },
+  track: { backgroundColor: colors.bg, borderRadius: shape.button, height: 8, marginTop: gap.medium, overflow: 'hidden' },
+  fill: { backgroundColor: colors.accent, borderRadius: shape.button, height: 8 },
   progress: { color: colors.muted, fontSize: font.caption, marginTop: 6 },
 });

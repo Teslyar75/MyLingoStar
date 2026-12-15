@@ -16,7 +16,7 @@ import {
   type TeacherTask,
 } from '../api/client';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'TeacherGroup'>;
 
@@ -28,6 +28,7 @@ const pctOf = (task: TeacherTask) =>
 
 /** Группа: состав, задания учеников и быстрый переход в конструктор. */
 export function TeacherGroupScreen({ route, navigation }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const { id, name } = route.params;
   const [students, setStudents] = useState<TeacherStudent[]>([]);
   const [roster, setRoster] = useState<RosterRow[]>([]);
@@ -186,21 +187,21 @@ export function TeacherGroupScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
   lead: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: 6, marginBottom: gap.medium },
-  assign: { alignItems: 'center', backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 16 },
-  assignText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  assign: { alignItems: 'center', backgroundColor: colors.accent, borderRadius: shape.card, paddingVertical: 16 },
+  assignText: { color: colors.onAccent, fontSize: font.body, fontWeight: '700' },
   section: { color: colors.muted, fontSize: font.caption, fontWeight: '700', letterSpacing: 1, marginTop: gap.large, marginBottom: 6 },
   hint: { color: colors.muted, fontSize: font.caption, lineHeight: 20 },
   error: { color: colors.danger, fontSize: font.caption, lineHeight: 20, marginTop: gap.medium },
   row: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     alignItems: 'center',
     gap: gap.small,
@@ -214,8 +215,8 @@ const styles = StyleSheet.create({
   metric: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   badgeRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: gap.small },
   badge: {
-    backgroundColor: colors.accentDark,
-    borderRadius: 8,
+    backgroundColor: colors.accentSoft,
+    borderRadius: shape.button,
     color: colors.accent,
     fontSize: 11,
     fontWeight: '700',

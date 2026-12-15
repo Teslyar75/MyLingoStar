@@ -13,12 +13,13 @@ import {
 import { lessonNumber, type GrammarSource } from '../grammarCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'GrammarLesson'>;
 
 /** Урок грамматики на телефоне: теория блоками, затем упражнения по одному. */
 export function GrammarLessonScreen({ route }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const navigation = useNavigation<NativeStackNavigationProp<RootStack>>();
   const { learningLanguage, t } = useLanguage();
   const { id, title, source, moduleTitle } = route.params ?? {
@@ -250,7 +251,7 @@ export function GrammarLessonScreen({ route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 18,
+    borderRadius: shape.card,
     marginBottom: gap.medium,
     padding: gap.medium,
   },
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: font.body, lineHeight: 24, marginTop: 4 },
   formula: {
     backgroundColor: colors.bg,
-    borderRadius: 12,
+    borderRadius: shape.card,
     color: colors.accent,
     fontSize: font.body,
     lineHeight: 24,
@@ -287,8 +288,8 @@ const styles = StyleSheet.create({
   },
   table: {
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     flexWrap: 'wrap',
     marginTop: 10,
@@ -321,32 +322,32 @@ const styles = StyleSheet.create({
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small },
   option: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  optionGood: { backgroundColor: colors.accentDark },
+  optionGood: { backgroundColor: colors.accentSoft },
   optionText: { color: colors.text, fontSize: font.body, fontWeight: '600' },
   input: {
     backgroundColor: colors.bg,
     borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 12,
+    borderWidth: shape.border,
+    borderRadius: shape.card,
     color: colors.text,
     fontSize: font.body,
     padding: 12,
   },
   primaryButton: {
     backgroundColor: colors.accent,
-    borderRadius: 12,
+    borderRadius: shape.card,
     marginTop: gap.small,
     paddingVertical: 13,
     alignItems: 'center',
   },
-  primaryButtonText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  primaryButtonText: { color: colors.onAccent, fontSize: font.body, fontWeight: '700' },
   nextButton: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     marginTop: gap.medium,
     paddingVertical: 13,
     alignItems: 'center',

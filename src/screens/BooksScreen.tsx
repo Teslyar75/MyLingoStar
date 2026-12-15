@@ -13,7 +13,7 @@ import {
   type LibraryBook,
 } from '../api/client';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Nav = NativeStackNavigationProp<RootStack, 'Books'>;
 
@@ -26,6 +26,7 @@ const LANGS = [
 
 /** Полка книг из веб-версии: те же /api/texts и /api/library, без второй копии файлов. */
 export function BooksScreen() {
+  const styles = useSkinStyles(makeStyles);
   const navigation = useNavigation<Nav>();
   const [books, setBooks] = useState<LibraryBook[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,7 +103,7 @@ export function BooksScreen() {
 
         <Pressable style={styles.upload} disabled={busy} onPress={() => void pick()}>
           {busy ? (
-            <ActivityIndicator color={colors.bg} />
+            <ActivityIndicator color={colors.onAccent} />
           ) : (
             <Text style={styles.uploadText}>＋ ЗАГРУЗИТЬ КНИГУ</Text>
           )}
@@ -150,7 +151,7 @@ export function BooksScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -162,26 +163,26 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: gap.small, marginTop: gap.small },
   chip: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   chipActive: { backgroundColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  chipTextActive: { color: colors.bg },
+  chipTextActive: { color: colors.onAccent },
   upload: {
     backgroundColor: colors.accent,
-    borderRadius: 14,
+    borderRadius: shape.card,
     marginTop: gap.medium,
     paddingVertical: 15,
     alignItems: 'center',
   },
-  uploadText: { color: colors.bg, fontSize: font.body, fontWeight: '700' },
+  uploadText: { color: colors.onAccent, fontSize: font.body, fontWeight: '700' },
   catalog: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.accent,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     marginTop: gap.medium,
     paddingVertical: 15,
     alignItems: 'center',
@@ -190,14 +191,14 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 16,
+    borderRadius: shape.card,
     marginTop: gap.medium,
     padding: gap.medium,
   },
   cardTitle: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
-  track: { backgroundColor: colors.bg, borderRadius: 8, height: 8, marginTop: gap.small, overflow: 'hidden' },
-  fill: { backgroundColor: colors.accent, borderRadius: 8, height: 8 },
+  track: { backgroundColor: colors.bg, borderRadius: shape.button, height: 8, marginTop: gap.small, overflow: 'hidden' },
+  fill: { backgroundColor: colors.accent, borderRadius: shape.button, height: 8 },
   read: { alignSelf: 'flex-start', marginTop: gap.small },
   readText: { color: colors.accent, fontSize: font.caption, fontWeight: '700' },
 });

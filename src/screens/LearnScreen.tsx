@@ -7,12 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LearnMenu, type LearnMenuTarget } from '../components/LearnMenu';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, gap, type as font, useSkinStyles } from '../theme';
 
 type Nav = NativeStackNavigationProp<RootStack, 'Tabs'>;
 
 /** Учить — точка входа в шесть разделов; весь контент живёт за экранами. */
 export function LearnScreen() {
+  const styles = useSkinStyles(makeStyles);
   const navigation = useNavigation<Nav>();
   const { learningLanguage, learnOptions } = useLanguage();
   const sections = learnOptions.find((option) => option.code === learningLanguage)?.available_sections;
@@ -53,7 +54,7 @@ export function LearnScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },

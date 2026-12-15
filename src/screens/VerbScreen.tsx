@@ -6,12 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { englishVerbs, type VerbSummary } from '../api/client';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'Verbs'>;
 
 /** Список глаголов: выбор сразу открывает отдельный экран с примерами. */
 export function VerbScreen({ navigation }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const [query, setQuery] = useState('');
   const [verbs, setVerbs] = useState<VerbSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -75,7 +76,7 @@ export function VerbScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -83,8 +84,8 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     color: colors.text,
     fontSize: font.body,
     paddingHorizontal: gap.medium,
@@ -93,8 +94,8 @@ const styles = StyleSheet.create({
   wordRow: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

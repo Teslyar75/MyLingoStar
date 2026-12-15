@@ -5,7 +5,7 @@ import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { portalStats, type PortalStats } from '../api/client';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Day = { key: string; count: number; future: boolean };
 type Cell = Day & { st: number; mt: number };
@@ -43,6 +43,7 @@ const CELL_COLORS = [
 
 /** Календарь активности: 365 дней, недели столбцами, как на GitHub. */
 export function ActivityScreen() {
+  const styles = useSkinStyles(makeStyles);
   const [stats, setStats] = useState<PortalStats | null>(null);
   const [selected, setSelected] = useState<Cell | null>(null);
   const [loading, setLoading] = useState(true);
@@ -214,7 +215,7 @@ export function ActivityScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -223,8 +224,8 @@ const styles = StyleSheet.create({
   summaryItem: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flex: 1,
     padding: gap.medium,
   },
@@ -242,7 +243,7 @@ const styles = StyleSheet.create({
   weeks: { flexDirection: 'row', gap: CELL_GAP },
   week: { gap: CELL_GAP },
   cell: {
-    borderRadius: 3,
+    borderRadius: shape.button,
     height: CELL,
     width: CELL,
   },
@@ -252,8 +253,8 @@ const styles = StyleSheet.create({
   detail: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     padding: gap.medium,
   },
   detailTitle: { color: colors.accent, fontSize: font.body, fontWeight: '700' },

@@ -17,7 +17,7 @@ import {
 import { SwipeWordRow } from '../components/SwipeWordRow';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'Sets'>;
 type Mode = 'cefr' | 'frequency';
@@ -29,6 +29,7 @@ const VIEW_MARK: Record<SortView, string> = { main: 'main', known: 'known', unkn
 
 /** Два экрана в одном маршруте: A1…C2 и частотные наборы — разные лестницы. */
 export function SetsScreen({ route, navigation }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const mode: Mode = route.params?.mode === 'frequency' ? 'frequency' : 'cefr';
   const isCefr = mode === 'cefr';
   const { t, learningLanguage } = useLanguage();
@@ -282,7 +283,7 @@ export function SetsScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -293,37 +294,37 @@ const styles = StyleSheet.create({
   chip: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipLocked: { opacity: 0.55 },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  chipTextActive: { color: colors.bg },
+  chipTextActive: { color: colors.onAccent },
   plates: { flexDirection: 'row', gap: gap.small, marginBottom: gap.medium, marginTop: 10 },
   plate: {
     alignItems: 'center',
     backgroundColor: colors.cardAlt,
     borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flex: 1,
     paddingHorizontal: 6,
     paddingVertical: 10,
   },
   plateActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  plateKnown: { backgroundColor: colors.accentDark, borderColor: colors.accent },
+  plateKnown: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
   plateUnknown: { backgroundColor: colors.danger, borderColor: colors.danger },
   plateLabel: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
-  plateLabelActive: { color: colors.bg },
+  plateLabelActive: { color: colors.onAccent },
   plateCount: { color: colors.text, fontSize: font.heading, fontWeight: '800', marginTop: 2 },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     marginBottom: gap.medium,
     padding: gap.medium,
   },
@@ -332,8 +333,8 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   lock: { color: colors.warning, fontSize: font.caption, lineHeight: 20, marginTop: 6 },
   openHint: { color: colors.accent, fontSize: font.caption, fontWeight: '700', marginTop: 8 },
-  track: { backgroundColor: colors.bg, borderRadius: 8, height: 8, marginTop: 10, overflow: 'hidden' },
-  fill: { backgroundColor: colors.accent, borderRadius: 8, height: '100%' },
+  track: { backgroundColor: colors.bg, borderRadius: shape.button, height: 8, marginTop: 10, overflow: 'hidden' },
+  fill: { backgroundColor: colors.accent, borderRadius: shape.button, height: '100%' },
   fillLocked: { backgroundColor: colors.muted },
   more: { alignItems: 'center', marginTop: gap.medium, paddingVertical: 12 },
   moreText: { color: colors.accent, fontSize: font.caption, fontWeight: '700' },

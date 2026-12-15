@@ -12,12 +12,13 @@ import {
   type TeacherGroup,
 } from '../api/client';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'TeacherHome'>;
 
 /** Домашний экран преподавателя: группы создаются здесь, прогресс — отдельно. */
 export function TeacherHomeScreen({ navigation }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const [groups, setGroups] = useState<TeacherGroup[]>([]);
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(true);
@@ -165,7 +166,7 @@ export function TeacherHomeScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -173,8 +174,8 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     padding: gap.medium,
   },
   label: { color: colors.accent, fontSize: font.caption, fontWeight: '700', letterSpacing: 1 },
@@ -182,8 +183,8 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     color: colors.text,
     flex: 1,
     fontSize: font.body,
@@ -192,16 +193,16 @@ const styles = StyleSheet.create({
   },
   createButton: {
     backgroundColor: colors.accent,
-    borderRadius: 12,
+    borderRadius: shape.card,
     justifyContent: 'center',
     paddingHorizontal: gap.medium,
   },
   buttonBusy: { opacity: 0.6 },
-  createText: { color: colors.bg, fontSize: font.caption, fontWeight: '700' },
+  createText: { color: colors.onAccent, fontSize: font.caption, fontWeight: '700' },
   progressButton: {
     alignItems: 'center',
-    backgroundColor: colors.accentDark,
-    borderRadius: 14,
+    backgroundColor: colors.accentSoft,
+    borderRadius: shape.card,
     marginTop: gap.medium,
     paddingVertical: 15,
   },
@@ -212,8 +213,8 @@ const styles = StyleSheet.create({
   groupRow: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     flexDirection: 'row',
     alignItems: 'center',
     gap: gap.small,

@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View, Text } from 'react-native';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 /**
  * Компонент свайпа для уроков грамматики.
@@ -26,6 +26,7 @@ export function SwipeGrammarLesson({
   onSwipeRight?: () => void;
   onPress?: () => void;
 }) {
+  const styles = useSkinStyles(makeStyles);
   const tx = useRef(new Animated.Value(0)).current;
   const handlers = useRef({ onSwipeLeft, onSwipeRight, tx });
   handlers.current = { onSwipeLeft, onSwipeRight, tx };
@@ -75,9 +76,9 @@ export function SwipeGrammarLesson({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   wrap: { borderTopColor: colors.line, borderTopWidth: 1, overflow: 'hidden' },
-  row: { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1, borderRadius: 12 },
+  row: { backgroundColor: colors.card, borderColor: colors.line, borderWidth: shape.border, borderRadius: shape.card },
   rowInner: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -85,6 +86,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: gap.medium,
   },
+  rowText: { flex: 1 },
   lessonTitle: {
     color: colors.text,
     fontSize: font.body,

@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { bookContent, saveBookPosition } from '../api/client';
 import { PronunciationCheck } from '../components/PronunciationCheck';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 
 type Props = NativeStackScreenProps<RootStack, 'BookReader'>;
 
@@ -26,6 +26,7 @@ const splitSentences = (paragraph: string) =>
 
 /** Читалка с инструментами обучения: послушать, остановить, прочитать самому с оценкой. */
 export function BookReaderScreen({ route }: Props) {
+  const styles = useSkinStyles(makeStyles);
   const { id, title, position = 0 } = route.params;
   const [body, setBody] = useState('');
   const [lang, setLang] = useState('en');
@@ -211,7 +212,7 @@ export function BookReaderScreen({ route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
@@ -229,31 +230,31 @@ const styles = StyleSheet.create({
   tool: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     paddingHorizontal: 12,
     paddingVertical: 11,
   },
   toolActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   toolOff: { opacity: 0.45 },
   toolText: { color: colors.text, fontSize: font.caption, fontWeight: '700' },
-  toolTextActive: { color: colors.bg },
+  toolTextActive: { color: colors.onAccent },
   chip: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: shape.button,
+    borderWidth: shape.border,
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
-  chipActive: { backgroundColor: colors.accentDark, borderColor: colors.accent },
+  chipActive: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
   chipTextActive: { color: colors.accent },
   nav: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },

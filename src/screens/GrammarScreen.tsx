@@ -17,13 +17,14 @@ import {
 } from '../grammarCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStack } from '../navigation/types';
-import { colors, gap, type as font } from '../theme';
+import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 import { SwipeGrammarLesson } from '../components/SwipeGrammarLesson';
 
 type Nav = NativeStackNavigationProp<RootStack, 'Grammar'>;
 
 /** Грамматика: Мёрфи и Advanced C1/C2 берутся с сервера, без локальных копий. */
 export function GrammarScreen() {
+  const styles = useSkinStyles(makeStyles);
   const navigation = useNavigation<Nav>();
   const { learningLanguage, t } = useLanguage();
   const plugin = !!learningLanguage && learningLanguage !== 'en';
@@ -132,7 +133,9 @@ export function GrammarScreen() {
             </View>
 
             {grouped.map(([moduleId, items]) => {
-              const title = showModules ? moduleTitle(modules, moduleId, level) || lesson.module : '';
+              const title = showModules
+                ? moduleTitle(modules, moduleId, level) || items[0]?.module || ''
+                : '';
               return (
                 <View key={moduleId || 'all'}>
                   {title ? <Text style={styles.section}>{title}</Text> : null}
@@ -172,8 +175,18 @@ export function GrammarScreen() {
                             exercise_count: lesson.exercise_count,
                             theory_count: lesson.theory_count,
                           }}
-                          onSwipeLeft={() => navigation.navigate('...')} // TODO: отправляем в "Не знаю"
-                          onSwipeRight={() => navigation.navigate('...')} // TODO: отправляем в "Знаю"
+                          onSwipeLeft={() => navigation.navigate('GrammarLesson', {
+                            id: lesson.id,
+                            title: lesson.title,
+                            source: plugin ? undefined : sourceOfLesson(lesson),
+                            moduleTitle: showModules ? lessonModule : undefined,
+                          })}
+                          onSwipeRight={() => navigation.navigate('GrammarLesson', {
+                            id: lesson.id,
+                            title: lesson.title,
+                            source: plugin ? undefined : sourceOfLesson(lesson),
+                            moduleTitle: showModules ? lessonModule : undefined,
+                          })}
                           onPress={() => navigation.navigate('GrammarLesson', {
                             id: lesson.id,
                             title: lesson.title,
@@ -199,7 +212,7 @@ export function GrammarScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: gap.large, paddingBottom: 40 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700' },
@@ -210,13 +223,14 @@ const styles = StyleSheet.create({
   chip: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.muted, fontSize: font.caption, fontWeight: '700' },
+  chipTextActive: { color: colors.onAccent },
   section: {
     color: colors.accent,
     fontSize: font.heading,
@@ -227,14 +241,16 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,
-    borderRadius: 18,
+    borderRadius: shape.card,
     marginBottom: gap.medium,
     padding: gap.medium,
   },
   lessonHead: { flexDirection: 'row', alignItems: 'center', gap: gap.small, flexWrap: 'wrap' },
+  cardTitle: { color: colors.text, fontSize: font.body, fontWeight: '600', flexShrink: 1 },
+  muted: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 6 },
   lessonNumber: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 8,
+    borderRadius: shape.button,
     color: colors.accent,
     fontSize: font.caption,
     fontWeight: '700',
@@ -245,7 +261,7 @@ const styles = StyleSheet.create({
   worked: { color: colors.accent, fontSize: font.caption, lineHeight: 20, marginTop: 4 },
   moreButton: {
     backgroundColor: colors.cardAlt,
-    borderRadius: 12,
+    borderRadius: shape.card,
     marginBottom: gap.medium,
     paddingVertical: 13,
     alignItems: 'center',
