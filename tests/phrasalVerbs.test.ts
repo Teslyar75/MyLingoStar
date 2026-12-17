@@ -149,7 +149,7 @@ import {
   buildPracticeSentences,
   isTranslationVisible,
   togglePeekId,
-} from '../src/phrasalVerbs';
+} from '../src/phrasalVerbs.ts';
 
 test('перевод скрыт по умолчанию и открывается при снятии чекбокса', () => {
   assert.equal(DEFAULT_HIDE_TRANSLATION, true);
