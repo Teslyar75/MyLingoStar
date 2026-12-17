@@ -147,31 +147,40 @@ test('filterEntries поиск работает по всем глаголам �
 import {
   DEFAULT_HIDE_TRANSLATION,
   buildPracticeSentences,
-  isTranslationVisible,
-  togglePeekId,
+  isHintRevealed,
+  micTargetText,
+  toggleKnownId,
+  verbKnownCounts,
 } from '../src/phrasalVerbs.ts';
 
-test('перевод скрыт по умолчанию и открывается при снятии чекбокса', () => {
+test('по умолчанию перевод и EN оригинал скрыты; снятие чекбокса открывает всё', () => {
   assert.equal(DEFAULT_HIDE_TRANSLATION, true);
-  const empty = new Set<string>();
-  assert.equal(isTranslationVisible('give-up', true, empty), false);
-  assert.equal(isTranslationVisible('give-up', false, empty), true);
+  assert.equal(isHintRevealed('give-up', true, null), false);
+  assert.equal(isHintRevealed('give-up', false, null), true);
 });
 
-test('подсказка 💡 временно открывает перевод одной карточки, не меняя состояние чекбокса', () => {
+test('удержание 💡 открывает скрытые строки только у этой карточки, отпускание скрывает без смены чекбокса', () => {
   const hideTranslation = true;
-  let peeked = new Set<string>();
-  peeked = togglePeekId(peeked, 'give-up');
+  assert.equal(isHintRevealed('give-up', hideTranslation, 'give-up'), true);
+  assert.equal(isHintRevealed('look-up', hideTranslation, 'give-up'), false);
+  assert.equal(isHintRevealed('give-up', hideTranslation, null), false);
   assert.equal(hideTranslation, true);
-  assert.equal(isTranslationVisible('give-up', hideTranslation, peeked), true);
-  assert.equal(isTranslationVisible('look-up', hideTranslation, peeked), false);
-  peeked = togglePeekId(peeked, 'give-up');
-  assert.equal(isTranslationVisible('give-up', hideTranslation, peeked), false);
 });
 
-test('buildPracticeSentences формирует предложения для PronunciationCheck', () => {
-  const sents = buildPracticeSentences(mockData.verbs[0].entries[0]);
-  assert.ok(sents.length >= 1);
-  assert.equal(typeof sents[0].en, 'string');
-  assert.ok(sents[0].en.length > 0);
+test('микрофон 🎤 проверяет example.en (никогда не RU) и передаёт предложения в PronunciationCheck', () => {
+  const entry = mockData.verbs[0].entries[0];
+  assert.equal(micTargetText(entry), entry.examples[0].en);
+  assert.notEqual(micTargetText(entry), entry.examples[0].ru);
+  const sents = buildPracticeSentences(entry);
+  assert.equal(sents[0].en, entry.examples[0].en);
+});
+
+test('чекбокс «Знаю» переключает статус карточки и обновляет счётчик базового глагола', () => {
+  let known = new Set<string>();
+  assert.deepEqual(verbKnownCounts(mockData.verbs[0], known), { known: 0, total: mockData.verbs[0].entries.length });
+  known = toggleKnownId(known, mockData.verbs[0].entries[0].id);
+  assert.equal(known.has(mockData.verbs[0].entries[0].id), true);
+  assert.deepEqual(verbKnownCounts(mockData.verbs[0], known), { known: 1, total: mockData.verbs[0].entries.length });
+  known = toggleKnownId(known, mockData.verbs[0].entries[0].id);
+  assert.equal(known.has(mockData.verbs[0].entries[0].id), false);
 });

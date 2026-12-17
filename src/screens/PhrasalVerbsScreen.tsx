@@ -14,16 +14,17 @@ import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
 
-import { getPhrasalVerbs, type PhrasalVerbsResponse, type PhrasalEntry } from '../api/client';
+import { getPhrasalVerbs, setPhrasalKnown, type PhrasalVerbsResponse, type PhrasalEntry } from '../api/client';
 import { PronunciationCheck } from '../components/PronunciationCheck';
 import {
   DEFAULT_HIDE_TRANSLATION,
   buildPracticeSentences,
   filterEntries,
   getVerbInfo,
-  isTranslationVisible,
-  togglePeekId,
+  isHintRevealed,
+  toggleKnownId,
   verbHubs,
+  verbKnownCounts,
 } from '../phrasalVerbs';
 import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -33,6 +34,7 @@ type Props = NativeStackScreenProps<RootStack, 'PhrasalVerbs'>;
 
 const PANEL_WIDTH = 260;
 const WIDE_THRESHOLD = 720;
+const KNOWN_GREEN = '#4ade80';
 
 export function PhrasalVerbsScreen({ navigation }: Props) {
   const styles = useSkinStyles(makeStyles);
@@ -47,8 +49,9 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
   const [panelOpen, setPanelOpen] = useState(width < WIDE_THRESHOLD);
   const [entries, setEntries] = useState<PhrasalEntry[]>([]);
   const [hideTranslation, setHideTranslation] = useState(DEFAULT_HIDE_TRANSLATION);
-  const [peekedIds, setPeekedIds] = useState<Set<string>>(() => new Set());
+  const [holdingId, setHoldingId] = useState<string | null>(null);
   const [activeMicId, setActiveMicId] = useState<string | null>(null);
+  const [knownIds, setKnownIds] = useState<Set<string>>(() => new Set());
 
   const isWide = width >= WIDE_THRESHOLD;
 
@@ -59,6 +62,9 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
       .then((d: PhrasalVerbsResponse) => {
         if (alive) {
           setData(d);
+          if (Array.isArray(d.known_ids)) {
+            setKnownIds(new Set(d.known_ids));
+          }
           setError(null);
           updateEntries(d);
         }
@@ -95,9 +101,15 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
   const handleVerbPress = (verb: string) => {
     setSelectedVerb(verb);
     setQuery('');
-    setPeekedIds(new Set());
+    setHoldingId(null);
     setActiveMicId(null);
     if (!isWide) setPanelOpen(false);
+  };
+
+  const handleToggleKnown = (entryId: string) => {
+    const nextKnown = !knownIds.has(entryId);
+    setKnownIds((prev) => toggleKnownId(prev, entryId));
+    void setPhrasalKnown(entryId, nextKnown).catch(() => undefined);
   };
 
   const speak = (text: string) => {
@@ -131,14 +143,22 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
     const phraseParts = entry.phrase.split(' ');
     const baseVerb = phraseParts[0];
     const particlePart = phraseParts.slice(1).join(' ');
-    const isPeeked = peekedIds.has(entry.id);
-    const showRu = isTranslationVisible(entry.id, hideTranslation, peekedIds);
+    const isHolding = holdingId === entry.id;
+    const revealed = isHintRevealed(entry.id, hideTranslation, holdingId);
     const isMicOpen = activeMicId === entry.id;
+    const isKnown = knownIds.has(entry.id);
     const basePhrase = entry.phrase.split(' / ')[0];
     const practiceSentences = buildPracticeSentences(entry);
 
     return (
-      <View key={entry.id} style={[styles.card, isMicOpen && styles.cardActive]}>
+      <View
+        key={entry.id}
+        style={[
+          styles.card,
+          isMicOpen && styles.cardActive,
+          isKnown && styles.cardKnown,
+        ]}
+      >
         <View style={styles.cardHeader}>
           <View style={styles.phraseRow}>
             <Text style={styles.baseVerb}>{baseVerb}</Text>
@@ -147,6 +167,16 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
           <View style={styles.cardBadges}>
             <Text style={[styles.badge, styles.badgeLevel]}>{entry.level}</Text>
             <Pressable
+              style={[styles.knownBtn, isKnown && styles.knownBtnChecked]}
+              onPress={() => handleToggleKnown(entry.id)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: isKnown }}
+            >
+              <Text style={[styles.knownBtnText, isKnown && styles.knownBtnTextChecked]}>
+                {(isKnown ? '☑ ' : '☐ ') + t('Знаю')}
+              </Text>
+            </Pressable>
+            <Pressable
               style={[styles.actionBtn, isMicOpen && styles.actionBtnActive]}
               onPress={() => setActiveMicId((cur) => (cur === entry.id ? null : entry.id))}
               accessibilityLabel={t('Проверить произношение')}
@@ -154,8 +184,9 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
               <Text style={styles.actionBtnText}>🎤</Text>
             </Pressable>
             <Pressable
-              style={[styles.actionBtn, isPeeked && styles.actionBtnHint]}
-              onPress={() => setPeekedIds((prev) => togglePeekId(prev, entry.id))}
+              style={[styles.actionBtn, isHolding && styles.actionBtnHint]}
+              onPressIn={() => setHoldingId(entry.id)}
+              onPressOut={() => setHoldingId((cur) => (cur === entry.id ? null : cur))}
               accessibilityLabel={t('Подсказка')}
             >
               <Text style={styles.actionBtnText}>💡</Text>
@@ -169,29 +200,47 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
             </Pressable>
           </View>
         </View>
-        {isPeeked ? (
-          <View style={styles.hintBox}>
-            <Text style={styles.hintBoxText}>
-              {'💡 ' + entry.phrase + (entry.examples[0]?.en ? ' · ' + entry.examples[0].en : '')}
-            </Text>
-          </View>
-        ) : null}
-        {showRu ? <Text style={styles.meaning}>{entry.meaning_ru}</Text> : null}
+
+        {/* Зарезервированная строка перевода под фразовым глаголом (без скачка высоты) */}
+        <View style={styles.meaningSlot}>
+          <Text
+            style={[
+              styles.meaning,
+              !revealed && styles.hiddenSlotText,
+              isHolding && styles.hintSlotText,
+            ]}
+          >
+            {entry.meaning_ru}
+          </Text>
+        </View>
+
+        {/* Нижняя часть: пример на языке интерфейса + резервная строка EN оригинала */}
         {entry.examples.length > 0 && (
           <View style={styles.examples}>
             {entry.examples.map((ex, i) => (
               <View key={i} style={styles.exampleRow}>
-                <View style={styles.exampleEn}>
-                  <Text style={styles.exampleText}>{ex.en}</Text>
-                  <Pressable style={styles.speakBtn} onPress={() => speak(ex.en)}>
-                    <Text style={styles.speakBtnText}>🔊</Text>
-                  </Pressable>
+                <View style={styles.exampleBody}>
+                  <Text style={styles.exampleUiText}>{ex.ru}</Text>
+                  <View style={styles.exampleEnSlot}>
+                    <Text
+                      style={[
+                        styles.exampleEnText,
+                        !revealed && styles.hiddenSlotText,
+                        isHolding && styles.hintSlotText,
+                      ]}
+                    >
+                      {ex.en}
+                    </Text>
+                  </View>
                 </View>
-                {showRu && ex.ru ? <Text style={styles.exampleRu}>{ex.ru}</Text> : null}
+                <Pressable style={styles.speakBtn} onPress={() => speak(ex.en)}>
+                  <Text style={styles.speakBtnText}>🔊</Text>
+                </Pressable>
               </View>
             ))}
           </View>
         )}
+
         {isMicOpen ? (
           <View style={styles.scannerBox}>
             <PronunciationCheck
@@ -199,7 +248,7 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
               wordId={0}
               translation={entry.meaning_ru}
               sentences={practiceSentences}
-              initialMode="reading"
+              initialMode="translation"
               language="en-US"
               reportQuality={false}
             />
@@ -217,25 +266,34 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.panelContent}>
-        {hubs.map((hub) => (
-          <Pressable
-            key={hub.verb}
-            style={[
-              styles.panelItem,
-              hub.verb === selectedVerb && styles.panelItemSelected,
-            ]}
-            onPress={() => handleVerbPress(hub.verb)}
-          >
-            <Text
+        {hubs.map((hub) => {
+          const verbObj = data?.verbs.find((v) => v.verb === hub.verb);
+          const counts = verbObj ? verbKnownCounts(verbObj, knownIds) : { known: 0, total: hub.count };
+          const allDone = counts.total > 0 && counts.known >= counts.total;
+          const prefix = allDone ? '✓ ' : counts.known > 0 ? '• ' : '';
+          const suffix = counts.known > 0 ? counts.known + '/' + counts.total : String(hub.count);
+          return (
+            <Pressable
+              key={hub.verb}
               style={[
-                styles.panelItemText,
-                hub.verb === selectedVerb && styles.panelItemTextSelected,
+                styles.panelItem,
+                hub.verb === selectedVerb && styles.panelItemSelected,
+                allDone && styles.panelItemDone,
               ]}
+              onPress={() => handleVerbPress(hub.verb)}
             >
-              {hub.verb} · {hub.ru}  {hub.count}
-            </Text>
-          </Pressable>
-        ))}
+              <Text
+                style={[
+                  styles.panelItemText,
+                  hub.verb === selectedVerb && styles.panelItemTextSelected,
+                  allDone && styles.panelItemTextDone,
+                ]}
+              >
+                {prefix + hub.verb + ' · ' + hub.ru + '  ' + suffix}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -332,8 +390,10 @@ const makeStyles = () => StyleSheet.create({
   panelContent: { paddingVertical: gap.small },
   panelItem: { paddingHorizontal: gap.medium, paddingVertical: 12 },
   panelItemSelected: { backgroundColor: colors.accentSoft },
+  panelItemDone: { borderLeftColor: KNOWN_GREEN, borderLeftWidth: 3 },
   panelItemText: { color: colors.text, fontSize: font.body },
   panelItemTextSelected: { color: colors.accent, fontWeight: '700' },
+  panelItemTextDone: { color: KNOWN_GREEN, fontWeight: '700' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -382,15 +442,30 @@ const makeStyles = () => StyleSheet.create({
     borderWidth: shape.border,
     marginTop: gap.small,
     padding: gap.medium,
+    minHeight: 156,
   },
   cardActive: { borderColor: colors.accent },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: gap.small },
+  cardKnown: { borderColor: KNOWN_GREEN, borderWidth: 2 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
   phraseRow: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1 },
   baseVerb: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
   particles: { color: colors.accent, fontSize: font.heading, fontWeight: '700' },
   cardBadges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: shape.button },
   badgeLevel: { backgroundColor: colors.cardAlt, color: colors.muted, fontSize: font.caption, fontWeight: '700' },
+  knownBtn: {
+    minHeight: 36,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: shape.button,
+    borderWidth: shape.border,
+    borderColor: colors.line,
+    backgroundColor: colors.cardAlt,
+  },
+  knownBtnChecked: { borderColor: KNOWN_GREEN },
+  knownBtnText: { color: colors.muted, fontSize: font.caption, fontWeight: '600' },
+  knownBtnTextChecked: { color: KNOWN_GREEN, fontWeight: '700' },
   actionBtn: {
     minWidth: 36,
     minHeight: 36,
@@ -404,16 +479,16 @@ const makeStyles = () => StyleSheet.create({
   actionBtnActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   actionBtnHint: { borderColor: colors.accent },
   actionBtnText: { fontSize: 17 },
-  hintBox: {
-    borderColor: colors.accent,
-    borderWidth: shape.border,
-    borderRadius: shape.button,
-    backgroundColor: colors.accentSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: gap.small,
-  },
-  hintBoxText: { color: colors.accent, fontSize: font.caption, fontWeight: '600' },
+  meaningSlot: { minHeight: 24, justifyContent: 'center', marginBottom: 4 },
+  meaning: { color: colors.text, fontSize: font.body, lineHeight: 22 },
+  hiddenSlotText: { opacity: 0 },
+  hintSlotText: { color: colors.accent },
+  examples: { gap: gap.small },
+  exampleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: gap.small },
+  exampleBody: { flex: 1 },
+  exampleUiText: { color: colors.text, fontSize: font.body, lineHeight: 22 },
+  exampleEnSlot: { minHeight: 34, justifyContent: 'center', marginTop: 2 },
+  exampleEnText: { color: colors.accent, fontSize: font.body, lineHeight: 22 },
   scannerBox: {
     marginTop: gap.small,
     paddingTop: gap.small,
@@ -422,12 +497,6 @@ const makeStyles = () => StyleSheet.create({
   },
   speakBtn: { padding: 4 },
   speakBtnText: { fontSize: 18 },
-  meaning: { color: colors.text, fontSize: font.body, lineHeight: 24, marginBottom: gap.small },
-  examples: { gap: gap.small },
-  exampleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: gap.medium },
-  exampleEn: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: gap.small },
-  exampleText: { color: colors.text, fontSize: font.body, lineHeight: 24 },
-  exampleRu: { color: colors.muted, fontSize: font.body, lineHeight: 24, maxWidth: '40%' },
   centered: { marginTop: gap.large },
   error: { color: colors.danger, fontSize: font.caption, textAlign: 'center', marginTop: gap.medium },
   hint: { color: colors.muted, fontSize: font.caption, textAlign: 'center', marginTop: gap.medium },

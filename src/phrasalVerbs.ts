@@ -1,4 +1,4 @@
-import type { PhrasalEntry, PhrasalVerbsResponse } from './api/client';
+import type { PhrasalEntry, PhrasalVerb, PhrasalVerbsResponse } from './api/client';
 
 export type VerbHub = {
   verb: string;
@@ -8,6 +8,14 @@ export type VerbHub = {
 
 export const DEFAULT_HIDE_TRANSLATION = true;
 
+export function isHintRevealed(
+  entryId: string,
+  hideTranslation: boolean,
+  holdingId: string | null,
+): boolean {
+  return !hideTranslation || holdingId === entryId;
+}
+
 export function isTranslationVisible(
   entryId: string,
   hideTranslation: boolean,
@@ -16,14 +24,30 @@ export function isTranslationVisible(
   return !hideTranslation || peekedIds.has(entryId);
 }
 
-export function togglePeekId(
-  peekedIds: ReadonlySet<string>,
+export function toggleKnownId(
+  knownIds: ReadonlySet<string>,
   entryId: string,
 ): Set<string> {
-  const next = new Set(peekedIds);
+  const next = new Set(knownIds);
   if (next.has(entryId)) next.delete(entryId);
   else next.add(entryId);
   return next;
+}
+
+export function verbKnownCounts(
+  verb: PhrasalVerb,
+  knownIds: ReadonlySet<string>,
+): { known: number; total: number } {
+  const total = verb.entries.length;
+  const known = verb.entries.filter((e) => knownIds.has(e.id)).length;
+  return { known, total };
+}
+
+export function micTargetText(entry: PhrasalEntry): string {
+  if (entry.examples && entry.examples.length > 0 && entry.examples[0].en) {
+    return entry.examples[0].en;
+  }
+  return entry.phrase.split(' / ')[0];
 }
 
 export function buildPracticeSentences(
@@ -50,18 +74,13 @@ export function filterEntries(
 ): PhrasalEntry[] {
   if (!verb || !data.verbs.find((v) => v.verb === verb)) {
     const allEntries = data.verbs.flatMap((v) => v.entries);
-    if (!query.trim()) {
-      return allEntries;
-    }
+    if (!query.trim()) return allEntries;
     const lowerQuery = query.trim().toLowerCase();
     return allEntries.filter((entry) => {
       const phraseLower = entry.phrase.toLowerCase();
       const meaningLower = entry.meaning_ru.toLowerCase();
       const particlesLower = entry.particles.join(' ').toLowerCase();
-      const examplesLower = entry.examples
-        .map((ex) => ex.en + ' ' + ex.ru)
-        .join(' ')
-        .toLowerCase();
+      const examplesLower = entry.examples.map((ex) => ex.en + ' ' + ex.ru).join(' ').toLowerCase();
       return (
         phraseLower.includes(lowerQuery) ||
         particlesLower.includes(lowerQuery) ||
@@ -73,20 +92,14 @@ export function filterEntries(
 
   const targetVerb = data.verbs.find((v) => v.verb === verb);
   const entries = targetVerb!.entries;
-
-  if (!query.trim()) {
-    return entries;
-  }
+  if (!query.trim()) return entries;
 
   const lowerQuery = query.trim().toLowerCase();
   return entries.filter((entry) => {
     const phraseLower = entry.phrase.toLowerCase();
     const meaningLower = entry.meaning_ru.toLowerCase();
     const particlesLower = entry.particles.join(' ').toLowerCase();
-    const examplesLower = entry.examples
-      .map((ex) => ex.en + ' ' + ex.ru)
-      .join(' ')
-      .toLowerCase();
+    const examplesLower = entry.examples.map((ex) => ex.en + ' ' + ex.ru).join(' ').toLowerCase();
     return (
       phraseLower.includes(lowerQuery) ||
       particlesLower.includes(lowerQuery) ||

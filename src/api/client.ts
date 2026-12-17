@@ -1125,9 +1125,16 @@ export type PhrasalVerb = {
 export type PhrasalVerbsResponse = {
   version: number;
   verbs: PhrasalVerb[];
+  known_ids?: string[];
 };
 
 export const getPhrasalVerbs = (verb?: string) =>
   apiGet<PhrasalVerbsResponse>(
     `/api/english/phrasal-verbs${verb ? `?verb=${encodeURIComponent(verb)}` : ''}`
+  );
+
+export const setPhrasalKnown = (entry_id: string, known: boolean) =>
+  apiPost<{ entry_id: string; known: boolean; known_ids: string[] }>(
+    '/api/english/phrasal-verbs/known',
+    { entry_id, known },
   );
