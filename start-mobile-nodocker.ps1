@@ -21,7 +21,7 @@ $env:VOSK_MODEL_DIR      = Join-Path $DesktopRepo "models"
 $env:ENGLISH_DATA_DIR    = Join-Path $DesktopRepo "stamina\english\data"
 $env:ALLOW_DEV_SECRET    = "1"
 # Мобильный клиент ходит прямо на 8000 — Caddy из docker-compose здесь не нужен.
-$env:EXPO_PUBLIC_API_URL = "http://localhost:8000"
+$env:EXPO_PUBLIC_API_URL = "http://192.168.0.104:8000"
 
 Write-Host "=== Star Typing Mobile (без Docker) ===" -ForegroundColor Cyan
 
@@ -51,9 +51,9 @@ function Start-Api {
         exit 1
     }
 
-    Write-Host "Запускаю API на 127.0.0.1:8000..." -ForegroundColor Green
+    Write-Host "Запускаю API для устройств в локальной сети на порту 8000..." -ForegroundColor Green
     Start-Process -FilePath $python `
-        -ArgumentList @("-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000") `
+        -ArgumentList @("-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000") `
         -WorkingDirectory $Backend -WindowStyle Normal
 }
 
