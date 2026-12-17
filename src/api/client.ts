@@ -234,6 +234,7 @@ export type VerbSummary = {
   rank?: number;
   irregular?: boolean;
   worked?: boolean;
+  mark?: WordMark;
 };
 
 export type VerbTense = {
@@ -420,8 +421,15 @@ export const grammarLesson = (id: string, source?: GrammarSource) =>
     `/api/english/grammar/lessons/${encodeURIComponent(id)}${source ? `?source=${encodeURIComponent(source)}` : ''}`,
   );
 export const englishVerbs = (q = '', limit = 80) =>
-  apiGet<{ total: number; items: VerbSummary[] }>(
+  apiGet<{ total: number; items: VerbSummary[]; marks?: Record<string, WordMark> }>(
     `/api/english/verbs?q=${encodeURIComponent(q)}&limit=${limit}`,
+  );
+export const getVerbMarks = () =>
+  apiGet<{ marks: Record<string, WordMark> }>('/api/english/verbs/marks');
+export const setVerbMark = (lemma: string, mark: WordMark) =>
+  apiPost<{ lemma: string; mark: WordMark; marks: Record<string, WordMark> }>(
+    '/api/english/verbs/mark',
+    { lemma, mark },
   );
 export const englishVerb = (lemma: string) =>
   apiGet<{ verb: VerbSummary; tenses: VerbTense[] }>(
