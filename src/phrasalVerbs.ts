@@ -1,10 +1,39 @@
-import type { PhrasalVerb, PhrasalEntry, PhrasalVerbsResponse } from './api/client';
+import type { PhrasalEntry, PhrasalVerbsResponse } from './api/client';
 
 export type VerbHub = {
   verb: string;
   ru: string;
   count: number;
 };
+
+export const DEFAULT_HIDE_TRANSLATION = true;
+
+export function isTranslationVisible(
+  entryId: string,
+  hideTranslation: boolean,
+  peekedIds: ReadonlySet<string>,
+): boolean {
+  return !hideTranslation || peekedIds.has(entryId);
+}
+
+export function togglePeekId(
+  peekedIds: ReadonlySet<string>,
+  entryId: string,
+): Set<string> {
+  const next = new Set(peekedIds);
+  if (next.has(entryId)) next.delete(entryId);
+  else next.add(entryId);
+  return next;
+}
+
+export function buildPracticeSentences(
+  entry: PhrasalEntry,
+): Array<{ en: string; ru: string }> {
+  if (entry.examples && entry.examples.length > 0) {
+    return entry.examples.map((ex) => ({ en: ex.en, ru: ex.ru || '' }));
+  }
+  return [{ en: entry.phrase.split(' / ')[0], ru: entry.meaning_ru || '' }];
+}
 
 export function verbHubs(data: PhrasalVerbsResponse): VerbHub[] {
   return data.verbs.map((v) => ({
@@ -30,7 +59,7 @@ export function filterEntries(
       const meaningLower = entry.meaning_ru.toLowerCase();
       const particlesLower = entry.particles.join(' ').toLowerCase();
       const examplesLower = entry.examples
-        .map((ex) => `${ex.en} ${ex.ru}`)
+        .map((ex) => ex.en + ' ' + ex.ru)
         .join(' ')
         .toLowerCase();
       return (
@@ -55,7 +84,7 @@ export function filterEntries(
     const meaningLower = entry.meaning_ru.toLowerCase();
     const particlesLower = entry.particles.join(' ').toLowerCase();
     const examplesLower = entry.examples
-      .map((ex) => `${ex.en} ${ex.ru}`)
+      .map((ex) => ex.en + ' ' + ex.ru)
       .join(' ')
       .toLowerCase();
     return (

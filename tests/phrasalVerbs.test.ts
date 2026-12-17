@@ -143,3 +143,35 @@ test('filterEntries поиск работает по всем глаголам �
   assert.ok(result.some((e) => e.phrase === 'give up'));
   assert.ok(result.some((e) => e.phrase === 'look up'));
 });
+
+import {
+  DEFAULT_HIDE_TRANSLATION,
+  buildPracticeSentences,
+  isTranslationVisible,
+  togglePeekId,
+} from '../src/phrasalVerbs';
+
+test('перевод скрыт по умолчанию и открывается при снятии чекбокса', () => {
+  assert.equal(DEFAULT_HIDE_TRANSLATION, true);
+  const empty = new Set<string>();
+  assert.equal(isTranslationVisible('give-up', true, empty), false);
+  assert.equal(isTranslationVisible('give-up', false, empty), true);
+});
+
+test('подсказка 💡 временно открывает перевод одной карточки, не меняя состояние чекбокса', () => {
+  const hideTranslation = true;
+  let peeked = new Set<string>();
+  peeked = togglePeekId(peeked, 'give-up');
+  assert.equal(hideTranslation, true);
+  assert.equal(isTranslationVisible('give-up', hideTranslation, peeked), true);
+  assert.equal(isTranslationVisible('look-up', hideTranslation, peeked), false);
+  peeked = togglePeekId(peeked, 'give-up');
+  assert.equal(isTranslationVisible('give-up', hideTranslation, peeked), false);
+});
+
+test('buildPracticeSentences формирует предложения для PronunciationCheck', () => {
+  const sents = buildPracticeSentences(mockData.verbs[0].entries[0]);
+  assert.ok(sents.length >= 1);
+  assert.equal(typeof sents[0].en, 'string');
+  assert.ok(sents[0].en.length > 0);
+});
