@@ -234,6 +234,7 @@ export type VerbSummary = {
   rank?: number;
   irregular?: boolean;
   worked?: boolean;
+  mark?: WordMark;
 };
 
 export type VerbTense = {
@@ -420,8 +421,15 @@ export const grammarLesson = (id: string, source?: GrammarSource) =>
     `/api/english/grammar/lessons/${encodeURIComponent(id)}${source ? `?source=${encodeURIComponent(source)}` : ''}`,
   );
 export const englishVerbs = (q = '', limit = 80) =>
-  apiGet<{ total: number; items: VerbSummary[] }>(
+  apiGet<{ total: number; items: VerbSummary[]; marks?: Record<string, WordMark> }>(
     `/api/english/verbs?q=${encodeURIComponent(q)}&limit=${limit}`,
+  );
+export const getVerbMarks = () =>
+  apiGet<{ marks: Record<string, WordMark> }>('/api/english/verbs/marks');
+export const setVerbMark = (lemma: string, mark: WordMark) =>
+  apiPost<{ lemma: string; mark: WordMark; marks: Record<string, WordMark> }>(
+    '/api/english/verbs/mark',
+    { lemma, mark },
   );
 export const englishVerb = (lemma: string) =>
   apiGet<{ verb: VerbSummary; tenses: VerbTense[] }>(
@@ -1102,3 +1110,53 @@ export const practiceTaskEvents = (taskId: number) =>
     task_id: number;
     events: Array<{ kind: string; actor_id: number | null; detail: string; created_at: string }>;
   }>(`/api/english/practice/tasks/${taskId}/events`);
+
+// --- Фразовые глаголы (общая база, GET /api/english/phrasal-verbs) ---
+export type PhrasalExample = { en: string; ru: string };
+
+export type PhrasalEntry = {
+  id: string;
+  phrase: string;
+  particles: string[];
+  meaning_ru: string;
+  level: string;
+  examples: PhrasalExample[];
+  source?: string;
+};
+
+export type PhrasalVerb = {
+  verb: string;
+  ru: string;
+  entries: PhrasalEntry[];
+};
+
+export type PhrasalVerbsResponse = {
+  version: number;
+  verbs: PhrasalVerb[];
+  known_ids?: string[];
+  reps?: Record<string, number>;
+  rep_target?: number;
+};
+
+export const getPhrasalVerbs = (verb?: string) =>
+  apiGet<PhrasalVerbsResponse>(
+    `/api/english/phrasal-verbs${verb ? `?verb=${encodeURIComponent(verb)}` : ''}`
+  );
+
+export const setPhrasalKnown = (entry_id: string, known: boolean) =>
+  apiPost<{ entry_id: string; known: boolean; known_ids: string[] }>(
+    '/api/english/phrasal-verbs/known',
+    { entry_id, known },
+  );
+
+export const recordPhrasalRep = (entry_id: string, score: number) =>
+  apiPost<{
+    entry_id: string;
+    count: number;
+    incremented: boolean;
+    target: number;
+    completed: boolean;
+  }>('/api/english/phrasal-verbs/reps', { entry_id, score });
+
+export const setPhrasalRepTarget = (target: number) =>
+  apiPost<{ target: number }>('/api/english/phrasal-verbs/rep-target', { target });
