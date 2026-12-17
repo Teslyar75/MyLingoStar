@@ -1,14 +1,12 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,12 +22,11 @@ import {
   isRepCompleted,
   isValidRepTarget,
   shouldCountRep,
+  accordionGroups,
+  autoExpandVerb,
   buildPracticeSentences,
-  filterEntries,
-  getVerbInfo,
   isHintRevealed,
   toggleKnownId,
-  verbHubs,
   verbKnownCounts,
 } from '../phrasalVerbs';
 import { colors, shape, gap, type as font, useSkinStyles } from '../theme';
@@ -38,30 +35,26 @@ import type { RootStack } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStack, 'PhrasalVerbs'>;
 
-const PANEL_WIDTH = 260;
-const WIDE_THRESHOLD = 720;
 const KNOWN_GREEN = '#4ade80';
 
 export function PhrasalVerbsScreen({ navigation }: Props) {
   const styles = useSkinStyles(makeStyles);
   const { t } = useLanguage();
-  const { width } = useWindowDimensions();
 
   const [data, setData] = useState<PhrasalVerbsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedVerb, setSelectedVerb] = useState('give');
+  /* Аккордеон: null — виден только список базовых глаголов; иначе раскрыт один глагол в верхнем слоте. */
+  const [expandedVerb, setExpandedVerb] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [panelOpen, setPanelOpen] = useState(width < WIDE_THRESHOLD);
-  const [entries, setEntries] = useState<PhrasalEntry[]>([]);
+  /* Запрос, при котором пользователь сам нажал «Свернуть»: не раскрывать его снова автоматически. */
+  const [userCollapsedQuery, setUserCollapsedQuery] = useState<string | null>(null);
   const [hideTranslation, setHideTranslation] = useState(DEFAULT_HIDE_TRANSLATION);
   const [holdingId, setHoldingId] = useState<string | null>(null);
   const [activeMicId, setActiveMicId] = useState<string | null>(null);
   const [knownIds, setKnownIds] = useState<Set<string>>(() => new Set());
   const [reps, setReps] = useState<Record<string, number>>({});
   const [repTarget, setRepTarget] = useState<number>(DEFAULT_REP_TARGET);
-
-  const isWide = width >= WIDE_THRESHOLD;
 
   useEffect(() => {
     let alive = true;
@@ -80,7 +73,6 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
             setRepTarget(d.rep_target);
           }
           setError(null);
-          updateEntries(d);
         }
       })
       .catch(() => {
@@ -96,28 +88,30 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
     };
   }, []);
 
+  const groups = useMemo(() => (data ? accordionGroups(data, query) : []), [data, query]);
+
+  /* Поиск: если совпал ровно один базовый глагол — раскрываем его, пока пользователь не свернул. */
   useEffect(() => {
-    if (data) updateEntries(data);
-  }, [data, selectedVerb, query]);
+    const q = query.trim();
+    if (!q || userCollapsedQuery === q) return;
+    const auto = autoExpandVerb(groups, q);
+    if (auto) setExpandedVerb(auto);
+  }, [query, groups, userCollapsedQuery]);
 
-  const updateEntries = (d: PhrasalVerbsResponse) => {
-    if (query.trim()) {
-      setEntries(filterEntries(d, selectedVerb, query));
-    } else {
-      const info = getVerbInfo(d, selectedVerb);
-      setEntries(info ? d.verbs.find((v) => v.verb === selectedVerb)?.entries ?? [] : []);
-    }
-  };
+  const openGroup = expandedVerb ? groups.find((g) => g.verb === expandedVerb) ?? null : null;
 
-  const hubs = data ? verbHubs(data) : [];
-  const verbInfo = data ? getVerbInfo(data, selectedVerb) : null;
-
-  const handleVerbPress = (verb: string) => {
-    setSelectedVerb(verb);
-    setQuery('');
+  const expandVerb = (verb: string) => {
+    setExpandedVerb(verb);
+    setUserCollapsedQuery(null);
     setHoldingId(null);
     setActiveMicId(null);
-    if (!isWide) setPanelOpen(false);
+  };
+
+  const collapse = () => {
+    setExpandedVerb(null);
+    setUserCollapsedQuery(query.trim() || null);
+    setHoldingId(null);
+    setActiveMicId(null);
   };
 
   const handleToggleKnown = (entryId: string) => {
@@ -143,16 +137,24 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
     Speech.speak(text, { language: 'en-US' });
   };
 
-  const renderControls = () => (
+  const renderSearch = () => (
     <View style={styles.controlsBar}>
       <TextInput
         style={styles.searchInput}
         value={query}
-        onChangeText={setQuery}
+        onChangeText={(text) => {
+          setQuery(text);
+          setUserCollapsedQuery(null);
+        }}
         placeholder={t('Поиск по глаголам, частицам и значениям...')}
         placeholderTextColor={colors.muted}
         autoCapitalize="none"
       />
+    </View>
+  );
+
+  const renderCardControls = () => (
+    <View style={styles.controlsBar}>
       <View style={styles.controlsRow}>
         <Pressable
           style={[styles.checkboxRow, hideTranslation && styles.checkboxRowActive]}
@@ -179,6 +181,18 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
         </View>
       </View>
     </View>
+  );
+
+  const renderCollapseBtn = (where: 'top' | 'bottom') => (
+    <Pressable
+      style={[styles.collapseBtn, where === 'bottom' && styles.collapseBtnBottom]}
+      onPress={collapse}
+      accessibilityRole="button"
+      accessibilityLabel={t('Свернуть')}
+      testID={where === 'top' ? 'phrasal-collapse-top' : 'phrasal-collapse-bottom'}
+    >
+      <Text style={styles.collapseBtnText}>{'▲ ' + t('Свернуть')}</Text>
+    </Pressable>
   );
 
   const renderEntry = (entry: PhrasalEntry) => {
@@ -306,120 +320,84 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
     );
   };
 
-  const renderPanel = () => (
-    <View style={styles.panel}>
-      <View style={styles.panelHeader}>
-        <Text style={styles.panelTitle}>
-          {t('БАЗОВЫЕ ГЛАГОЛЫ')} ({hubs.length})
-        </Text>
-      </View>
-      <ScrollView contentContainerStyle={styles.panelContent}>
-        {hubs.map((hub) => {
-          const verbObj = data?.verbs.find((v) => v.verb === hub.verb);
-          const counts = verbObj ? verbKnownCounts(verbObj, knownIds) : { known: 0, total: hub.count };
-          const allDone = counts.total > 0 && counts.known >= counts.total;
-          const prefix = allDone ? '✓ ' : counts.known > 0 ? '• ' : '';
-          const suffix = counts.known > 0 ? counts.known + '/' + counts.total : String(hub.count);
-          return (
-            <Pressable
-              key={hub.verb}
-              style={[
-                styles.panelItem,
-                hub.verb === selectedVerb && styles.panelItemSelected,
-                allDone && styles.panelItemDone,
-              ]}
-              onPress={() => handleVerbPress(hub.verb)}
-            >
-              <Text
-                style={[
-                  styles.panelItemText,
-                  hub.verb === selectedVerb && styles.panelItemTextSelected,
-                  allDone && styles.panelItemTextDone,
-                ]}
-              >
-                {prefix + hub.verb + ' · ' + hub.ru + '  ' + suffix}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
+  const renderLemmaRow = (group: { verb: string; ru: string; entries: PhrasalEntry[] }) => {
+    const verbObj = data?.verbs.find((v) => v.verb === group.verb);
+    const counts = verbObj ? verbKnownCounts(verbObj, knownIds) : { known: 0, total: group.entries.length };
+    const allDone = counts.total > 0 && counts.known >= counts.total;
+    const prefix = allDone ? '✓ ' : counts.known > 0 ? '• ' : '';
+    const suffix = counts.known > 0 ? counts.known + '/' + counts.total : String(counts.total);
+    return (
+      <Pressable
+        key={group.verb}
+        style={[styles.lemmaRow, allDone && styles.lemmaRowDone]}
+        onPress={() => expandVerb(group.verb)}
+        accessibilityRole="button"
+        testID={'phrasal-lemma-' + group.verb}
+      >
+        <View style={styles.lemmaText}>
+          <Text style={[styles.lemmaTitle, allDone && styles.lemmaTitleDone]}>
+            {prefix + group.verb + ' · ' + group.ru}
+          </Text>
+          <Text style={styles.lemmaCount}>
+            {counts.known + '/' + counts.total}
+          </Text>
+        </View>
+        <Text style={styles.lemmaArrow}>▼</Text>
+      </Pressable>
+    );
+  };
+
+  const openVerbObj = openGroup ? data?.verbs.find((v) => v.verb === openGroup.verb) : undefined;
+  const openCounts = openVerbObj ? verbKnownCounts(openVerbObj, knownIds) : { known: 0, total: 0 };
 
   return (
     <SafeAreaView style={styles.safe}>
-      {isWide ? (
-        <View style={styles.wideContainer}>
-          <View style={[styles.panelWrapper, !panelOpen && styles.panelWrapperCollapsed]}>
-            {renderPanel()}
-          </View>
-          <View style={styles.mainWrapper}>
-            <View style={styles.header}>
-              <Pressable style={styles.burgerBtn} onPress={() => setPanelOpen((v) => !v)}>
-                <Text style={styles.burgerText}>☰ ГЛАГОЛЫ</Text>
-              </Pressable>
-              <View style={styles.headerRight}>
-                {verbInfo && (
-                  <Text style={styles.mainTitle}>
-                    {verbInfo.verb.toUpperCase()} — {verbInfo.ru} · {verbInfo.count} связок
-                  </Text>
-                )}
-              </View>
+      {openGroup ? (
+        <>
+          {/* Верхний слот: раскрытый базовый глагол + «Свернуть» */}
+          <View style={styles.openHeader} testID="phrasal-open-header">
+            <View style={styles.openHeaderText}>
+              <Text style={styles.openTitle}>
+                {openGroup.verb.toUpperCase() + ' — ' + openGroup.ru}
+              </Text>
+              <Text style={styles.openMeta}>
+                {t('связок') + ': ' + String(openGroup.entries.length) + ' · ' + t('Знаю') + ': ' + openCounts.known + '/' + openCounts.total}
+              </Text>
             </View>
-            {renderControls()}
-            {loading ? (
-              <ActivityIndicator color={colors.accent} style={styles.centered} />
-            ) : error ? (
-              <Text style={styles.error}>{error}</Text>
-            ) : entries.length === 0 ? (
-              <Text style={styles.hint}>{t('Ничего не найдено.')}</Text>
-            ) : (
-              <ScrollView contentContainerStyle={styles.listContent}>
-                {entries.map(renderEntry)}
-              </ScrollView>
-            )}
+            {renderCollapseBtn('top')}
           </View>
-        </View>
+          {renderCardControls()}
+          {renderSearch()}
+          {loading ? (
+            <ActivityIndicator color={colors.accent} style={styles.centered} />
+          ) : openGroup.entries.length === 0 ? (
+            <Text style={styles.hint}>{t('Ничего не найдено.')}</Text>
+          ) : (
+            <ScrollView contentContainerStyle={styles.listContent}>
+              {openGroup.entries.map(renderEntry)}
+              {renderCollapseBtn('bottom')}
+            </ScrollView>
+          )}
+        </>
       ) : (
         <>
           <View style={styles.header}>
-            <Pressable style={styles.burgerBtn} onPress={() => setPanelOpen((v) => !v)}>
-              <Text style={styles.burgerText}>☰ ГЛАГОЛЫ</Text>
-            </Pressable>
-            <View style={styles.headerRight}>
-              {verbInfo && (
-                <Text style={styles.mainTitle}>
-                  {verbInfo.verb.toUpperCase()} — {verbInfo.ru} · {verbInfo.count} связок
-                </Text>
-              )}
-            </View>
+            <Text style={styles.mainTitle}>{t('Фразовые глаголы')}</Text>
+            <Text style={styles.lemmaCount}>{t('БАЗОВЫЕ ГЛАГОЛЫ') + ' (' + String(data ? data.verbs.length : 0) + ')'}</Text>
           </View>
-          {renderControls()}
+          {renderSearch()}
           {loading ? (
             <ActivityIndicator color={colors.accent} style={styles.centered} />
           ) : error ? (
             <Text style={styles.error}>{error}</Text>
-          ) : entries.length === 0 ? (
+          ) : groups.length === 0 ? (
             <Text style={styles.hint}>{t('Ничего не найдено.')}</Text>
           ) : (
-            <ScrollView contentContainerStyle={styles.listContent}>
-              {entries.map(renderEntry)}
+            <ScrollView contentContainerStyle={styles.lemmaList} testID="phrasal-lemma-list">
+              <Text style={styles.hint}>{t('Выберите базовый глагол — откроются его связки.')}</Text>
+              {groups.map(renderLemmaRow)}
             </ScrollView>
           )}
-          <Modal
-            visible={panelOpen}
-            animationType="slide"
-            transparent={true}
-            onRequestClose={() => setPanelOpen(false)}
-          >
-            <Pressable style={styles.modalOverlay} onPress={() => setPanelOpen(false)} />
-            <View style={styles.modalPanel}>
-              <Pressable style={styles.modalClose} onPress={() => setPanelOpen(false)}>
-                <Text style={styles.modalCloseText}>✕</Text>
-              </Pressable>
-              {renderPanel()}
-            </View>
-          </Modal>
         </>
       )}
     </SafeAreaView>
@@ -428,20 +406,6 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
 
 const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  wideContainer: { flex: 1, flexDirection: 'row' },
-  panelWrapper: { width: PANEL_WIDTH, borderRightColor: colors.line, borderRightWidth: shape.border },
-  panelWrapperCollapsed: { width: 0, overflow: 'hidden' },
-  mainWrapper: { flex: 1 },
-  panel: { flex: 1, backgroundColor: colors.card },
-  panelHeader: { padding: gap.medium, borderBottomColor: colors.line, borderBottomWidth: shape.border },
-  panelTitle: { color: colors.accent, fontSize: font.caption, fontWeight: '700', letterSpacing: 1 },
-  panelContent: { paddingVertical: gap.small },
-  panelItem: { paddingHorizontal: gap.medium, paddingVertical: 12 },
-  panelItemSelected: { backgroundColor: colors.accentSoft },
-  panelItemDone: { borderLeftColor: KNOWN_GREEN, borderLeftWidth: 3 },
-  panelItemText: { color: colors.text, fontSize: font.body },
-  panelItemTextSelected: { color: colors.accent, fontWeight: '700' },
-  panelItemTextDone: { color: KNOWN_GREEN, fontWeight: '700' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -451,9 +415,6 @@ const makeStyles = () => StyleSheet.create({
     borderBottomColor: colors.line,
     borderBottomWidth: shape.border,
   },
-  burgerBtn: { paddingVertical: 6 },
-  burgerText: { color: colors.accent, fontSize: font.caption, fontWeight: '700' },
-  headerRight: { flex: 1, alignItems: 'flex-end' },
   mainTitle: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
   controlsBar: { paddingHorizontal: gap.medium, paddingTop: gap.small, gap: gap.small },
   searchInput: {
@@ -557,8 +518,46 @@ const makeStyles = () => StyleSheet.create({
   centered: { marginTop: gap.large },
   error: { color: colors.danger, fontSize: font.caption, textAlign: 'center', marginTop: gap.medium },
   hint: { color: colors.muted, fontSize: font.caption, textAlign: 'center', marginTop: gap.medium },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' },
-  modalPanel: { flex: 1, maxWidth: PANEL_WIDTH, backgroundColor: colors.card },
-  modalClose: { position: 'absolute', top: 12, right: 12, zIndex: 10 },
-  modalCloseText: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
+  lemmaList: { paddingHorizontal: gap.medium, paddingBottom: 40 },
+  lemmaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.card,
+    borderColor: colors.line,
+    borderRadius: shape.card,
+    borderWidth: shape.border,
+    marginTop: gap.small,
+    paddingHorizontal: gap.medium,
+    paddingVertical: 14,
+  },
+  lemmaRowDone: { borderColor: KNOWN_GREEN },
+  lemmaText: { flex: 1 },
+  lemmaTitle: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
+  lemmaTitleDone: { color: KNOWN_GREEN },
+  lemmaCount: { color: colors.muted, fontSize: font.caption, marginTop: 2 },
+  lemmaArrow: { color: colors.accent, fontSize: font.body, fontWeight: '700' },
+  openHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: gap.small,
+    paddingHorizontal: gap.medium,
+    paddingVertical: gap.medium,
+    borderBottomColor: colors.line,
+    borderBottomWidth: shape.border,
+    backgroundColor: colors.card,
+  },
+  openHeaderText: { flex: 1 },
+  openTitle: { color: colors.accent, fontSize: font.heading, fontWeight: '700' },
+  openMeta: { color: colors.muted, fontSize: font.caption, marginTop: 2 },
+  collapseBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: shape.button,
+    borderWidth: shape.border,
+    borderColor: colors.accent,
+    backgroundColor: colors.accentSoft,
+  },
+  collapseBtnBottom: { alignSelf: 'center', marginTop: gap.medium, paddingHorizontal: 24 },
+  collapseBtnText: { color: colors.accent, fontSize: font.body, fontWeight: '700' },
 });
