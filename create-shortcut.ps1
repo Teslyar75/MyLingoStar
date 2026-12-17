@@ -1,32 +1,32 @@
-<#
-.SYNOPSIS
-    Creates a desktop shortcut for Star Typing Mobile launcher
-
-.DESCRIPTION
-    Creates a .lnk shortcut on the Desktop that runs start-all.ps1
-    Run this once to create the shortcut, then use the shortcut anytime.
-#>
-
 $ErrorActionPreference = 'Stop'
 
-$scriptPath = "D:\tmp\st-language-mobile\start-all.ps1"
-$shortcutName = "Star Typing Mobile.lnk"
+$Mobile = Split-Path -Parent $MyInvocation.MyCommand.Path
 $desktop = [Environment]::GetFolderPath("Desktop")
-$shortcutPath = Join-Path $desktop $shortcutName
+$shell = New-Object -ComObject WScript.Shell
+$shortcuts = @(
+    @{
+        Name = "Star Typing Mobile.lnk"
+        Target = Join-Path $Mobile "start-mobile-nodocker.cmd"
+        Description = "Start Star Typing Mobile without Docker"
+    },
+    @{
+        Name = "Star Typing Mobile — Остановить.lnk"
+        Target = Join-Path $Mobile "stop-mobile-nodocker.cmd"
+        Description = "Stop Star Typing Mobile services"
+    }
+)
 
-if (-not (Test-Path $scriptPath)) {
-    Write-Error "Launcher script not found: $scriptPath"
-    exit 1
+foreach ($item in $shortcuts) {
+    if (-not (Test-Path -LiteralPath $item.Target)) {
+        throw "Launcher script not found: $($item.Target)"
+    }
+
+    $shortcut = $shell.CreateShortcut((Join-Path $desktop $item.Name))
+    $shortcut.TargetPath = $item.Target
+    $shortcut.WorkingDirectory = $Mobile
+    $shortcut.IconLocation = Join-Path $Mobile "assets\icon.ico"
+    $shortcut.Description = $item.Description
+    $shortcut.Save()
 }
 
-$shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = "powershell.exe"
-$shortcut.Arguments = "-ExecutionPolicy Bypass -NoExit -File `"$scriptPath`""
-$shortcut.WorkingDirectory = "D:\tmp\st-language-mobile"
-$shortcut.IconLocation = "C:\Program Files\Docker\Docker\resources\docker.ico"
-$shortcut.Description = "Start Star Typing Mobile full stack (backend + mobile web)"
-$shortcut.Save()
-
-Write-Host "Shortcut created: $shortcutPath" -ForegroundColor Green
-Write-Host "You can now double-click it on your Desktop to start everything."
+Write-Host "Mobile start and stop shortcuts updated on the Desktop." -ForegroundColor Green
