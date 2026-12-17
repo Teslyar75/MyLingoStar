@@ -212,3 +212,33 @@ test('качественные повторения: 80 не считается,
   assert.equal(isRepCompleted(reps, 'give-up', 5), true);
   assert.equal(isRepCompleted(reps, 'give-up', 10), false);
 });
+
+import { accordionGroups, autoExpandVerb } from '../src/phrasalVerbs.ts';
+
+test('аккордеон: без поиска все базовые глаголы со всеми связками', () => {
+  const groups = accordionGroups(mockData, '');
+  assert.deepEqual(groups.map((g) => g.verb), ['give', 'look', 'take']);
+  assert.equal(groups[0].entries.length, 2);
+  assert.equal(autoExpandVerb(groups, ''), null);
+});
+
+test('аккордеон: поиск по имени базового глагола оставляет его со всеми связками и раскрывает', () => {
+  const groups = accordionGroups(mockData, 'give');
+  assert.deepEqual(groups.map((g) => g.verb), ['give']);
+  assert.equal(groups[0].entries.length, 2);
+  assert.equal(autoExpandVerb(groups, 'give'), 'give');
+});
+
+test('аккордеон: поиск по связке/частице оставляет только совпавшие связки', () => {
+  const groups = accordionGroups(mockData, 'up');
+  assert.deepEqual(groups.map((g) => g.verb), ['give', 'look']);
+  assert.deepEqual(groups[0].entries.map((e) => e.phrase), ['give up']);
+  assert.equal(autoExpandVerb(groups, 'up'), null);
+  const one = accordionGroups(mockData, 'снять');
+  assert.deepEqual(one.map((g) => g.verb), ['take']);
+  assert.equal(autoExpandVerb(one, 'снять'), 'take');
+});
+
+test('аккордеон: поиск без совпадений даёт пустой список', () => {
+  assert.equal(accordionGroups(mockData, 'zzzz').length, 0);
+});

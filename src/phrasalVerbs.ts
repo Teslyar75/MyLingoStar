@@ -159,3 +159,47 @@ export function getVerbInfo(
     count: targetVerb.entries.length,
   };
 }
+
+/** Аккордеон: группа = базовый глагол + его связки (при поиске — только совпавшие). */
+export type AccordionGroup = {
+  verb: string;
+  ru: string;
+  entries: PhrasalEntry[];
+};
+
+function entryMatchesQuery(entry: PhrasalEntry, q: string): boolean {
+  return (
+    entry.phrase.toLowerCase().includes(q) ||
+    entry.meaning_ru.toLowerCase().includes(q) ||
+    entry.particles.some((p) => p.toLowerCase().includes(q)) ||
+    entry.examples.some((ex) => (ex.en + ' ' + ex.ru).toLowerCase().includes(q))
+  );
+}
+
+/**
+ * Без поиска — все базовые глаголы со всеми связками.
+ * С поиском — глагол остаётся, если совпало его имя/перевод (тогда все связки)
+ * или совпали отдельные связки (тогда только они).
+ */
+export function accordionGroups(data: PhrasalVerbsResponse, query: string): AccordionGroup[] {
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    return data.verbs.map((v) => ({ verb: v.verb, ru: v.ru, entries: v.entries }));
+  }
+  const groups: AccordionGroup[] = [];
+  for (const v of data.verbs) {
+    if (v.verb.toLowerCase().includes(q) || v.ru.toLowerCase().includes(q)) {
+      groups.push({ verb: v.verb, ru: v.ru, entries: v.entries });
+      continue;
+    }
+    const matched = v.entries.filter((e) => entryMatchesQuery(e, q));
+    if (matched.length > 0) groups.push({ verb: v.verb, ru: v.ru, entries: matched });
+  }
+  return groups;
+}
+
+/** Поиск: если совпал ровно один базовый глагол — раскрыть его сразу. */
+export function autoExpandVerb(groups: AccordionGroup[], query: string): string | null {
+  if (!query.trim()) return null;
+  return groups.length === 1 ? groups[0].verb : null;
+}
