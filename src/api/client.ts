@@ -1126,6 +1126,8 @@ export type PhrasalVerbsResponse = {
   version: number;
   verbs: PhrasalVerb[];
   known_ids?: string[];
+  reps?: Record<string, number>;
+  rep_target?: number;
 };
 
 export const getPhrasalVerbs = (verb?: string) =>
@@ -1138,3 +1140,15 @@ export const setPhrasalKnown = (entry_id: string, known: boolean) =>
     '/api/english/phrasal-verbs/known',
     { entry_id, known },
   );
+
+export const recordPhrasalRep = (entry_id: string, score: number) =>
+  apiPost<{
+    entry_id: string;
+    count: number;
+    incremented: boolean;
+    target: number;
+    completed: boolean;
+  }>('/api/english/phrasal-verbs/reps', { entry_id, score });
+
+export const setPhrasalRepTarget = (target: number) =>
+  apiPost<{ target: number }>('/api/english/phrasal-verbs/rep-target', { target });

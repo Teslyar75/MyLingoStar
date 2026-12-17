@@ -14,10 +14,16 @@ import { Text } from '../i18n/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
 
-import { getPhrasalVerbs, setPhrasalKnown, type PhrasalVerbsResponse, type PhrasalEntry } from '../api/client';
+import { getPhrasalVerbs, recordPhrasalRep, setPhrasalKnown, setPhrasalRepTarget, type PhrasalVerbsResponse, type PhrasalEntry } from '../api/client';
 import { PronunciationCheck } from '../components/PronunciationCheck';
 import {
   DEFAULT_HIDE_TRANSLATION,
+  DEFAULT_REP_TARGET,
+  REP_TARGETS,
+  applyRepScore,
+  isRepCompleted,
+  isValidRepTarget,
+  shouldCountRep,
   buildPracticeSentences,
   filterEntries,
   getVerbInfo,
@@ -52,6 +58,8 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
   const [holdingId, setHoldingId] = useState<string | null>(null);
   const [activeMicId, setActiveMicId] = useState<string | null>(null);
   const [knownIds, setKnownIds] = useState<Set<string>>(() => new Set());
+  const [reps, setReps] = useState<Record<string, number>>({});
+  const [repTarget, setRepTarget] = useState<number>(DEFAULT_REP_TARGET);
 
   const isWide = width >= WIDE_THRESHOLD;
 
@@ -64,6 +72,12 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
           setData(d);
           if (Array.isArray(d.known_ids)) {
             setKnownIds(new Set(d.known_ids));
+          }
+          if (d.reps && typeof d.reps === 'object') {
+            setReps(d.reps);
+          }
+          if (typeof d.rep_target === 'number' && isValidRepTarget(d.rep_target)) {
+            setRepTarget(d.rep_target);
           }
           setError(null);
           updateEntries(d);
@@ -112,6 +126,18 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
     void setPhrasalKnown(entryId, nextKnown).catch(() => undefined);
   };
 
+  const handleSelectRepTarget = (nextTarget: number) => {
+    if (!isValidRepTarget(nextTarget)) return;
+    setRepTarget(nextTarget);
+    void setPhrasalRepTarget(nextTarget).catch(() => undefined);
+  };
+
+  const handleRepResult = (entryId: string, score: number) => {
+    if (!shouldCountRep(score)) return;
+    setReps((prev) => applyRepScore(prev, entryId, score));
+    void recordPhrasalRep(entryId, score).catch(() => undefined);
+  };
+
   const speak = (text: string) => {
     Speech.stop();
     Speech.speak(text, { language: 'en-US' });
@@ -127,15 +153,31 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
         placeholderTextColor={colors.muted}
         autoCapitalize="none"
       />
-      <Pressable
-        style={[styles.checkboxRow, hideTranslation && styles.checkboxRowActive]}
-        onPress={() => setHideTranslation((v) => !v)}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: hideTranslation }}
-      >
-        <Text style={styles.checkboxBox}>{hideTranslation ? '☑' : '☐'}</Text>
-        <Text style={styles.checkboxLabel}>{t('Скрыть перевод')}</Text>
-      </Pressable>
+      <View style={styles.controlsRow}>
+        <Pressable
+          style={[styles.checkboxRow, hideTranslation && styles.checkboxRowActive]}
+          onPress={() => setHideTranslation((v) => !v)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: hideTranslation }}
+        >
+          <Text style={styles.checkboxBox}>{hideTranslation ? '☑' : '☐'}</Text>
+          <Text style={styles.checkboxLabel}>{t('Скрыть перевод')}</Text>
+        </Pressable>
+        <View style={styles.repTargetRow}>
+          <Text style={styles.repTargetLabel}>{t('Повторы:')}</Text>
+          {REP_TARGETS.map((n) => (
+            <Pressable
+              key={n}
+              style={[styles.repTargetBtn, repTarget === n && styles.repTargetBtnActive]}
+              onPress={() => handleSelectRepTarget(n)}
+            >
+              <Text style={[styles.repTargetBtnText, repTarget === n && styles.repTargetBtnTextActive]}>
+                {String(n)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
     </View>
   );
 
@@ -147,6 +189,8 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
     const revealed = isHintRevealed(entry.id, hideTranslation, holdingId);
     const isMicOpen = activeMicId === entry.id;
     const isKnown = knownIds.has(entry.id);
+    const repCount = reps[entry.id] ?? 0;
+    const repDone = isRepCompleted(reps, entry.id, repTarget);
     const basePhrase = entry.phrase.split(' / ')[0];
     const practiceSentences = buildPracticeSentences(entry);
 
@@ -166,6 +210,9 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
           </View>
           <View style={styles.cardBadges}>
             <Text style={[styles.badge, styles.badgeLevel]}>{entry.level}</Text>
+            <Text style={[styles.repBadge, repDone && styles.repBadgeDone]}>
+              {(repDone ? '✓ ' : '') + repCount + '/' + repTarget}
+            </Text>
             <Pressable
               style={[styles.knownBtn, isKnown && styles.knownBtnChecked]}
               onPress={() => handleToggleKnown(entry.id)}
@@ -251,6 +298,7 @@ export function PhrasalVerbsScreen({ navigation }: Props) {
               initialMode="translation"
               language="en-US"
               reportQuality={false}
+              onResult={(score) => handleRepResult(entry.id, score)}
             />
           </View>
         ) : null}
@@ -418,6 +466,15 @@ const makeStyles = () => StyleSheet.create({
     paddingHorizontal: gap.medium,
     paddingVertical: 12,
   },
+  controlsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: gap.small },
+  repTargetRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  repTargetLabel: { color: colors.muted, fontSize: font.caption, marginRight: 2 },
+  repTargetBtn: { minWidth: 34, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderRadius: shape.button, borderWidth: shape.border, borderColor: colors.line, backgroundColor: colors.card },
+  repTargetBtnActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  repTargetBtnText: { color: colors.text, fontSize: font.caption, fontWeight: '600' },
+  repTargetBtnTextActive: { color: colors.accent, fontWeight: '700' },
+  repBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: shape.button, borderWidth: shape.border, borderColor: colors.line, color: colors.muted, fontSize: font.caption, fontWeight: '700' },
+  repBadgeDone: { borderColor: KNOWN_GREEN, color: KNOWN_GREEN },
   checkboxRow: {
     flexDirection: 'row',
     alignItems: 'center',

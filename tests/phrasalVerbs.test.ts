@@ -146,6 +146,11 @@ test('filterEntries поиск работает по всем глаголам �
 
 import {
   DEFAULT_HIDE_TRANSLATION,
+  DEFAULT_REP_TARGET,
+  applyRepScore,
+  isRepCompleted,
+  isValidRepTarget,
+  shouldCountRep,
   buildPracticeSentences,
   isHintRevealed,
   micTargetText,
@@ -183,4 +188,27 @@ test('чекбокс «Знаю» переключает статус карто
   assert.deepEqual(verbKnownCounts(mockData.verbs[0], known), { known: 1, total: mockData.verbs[0].entries.length });
   known = toggleKnownId(known, mockData.verbs[0].entries[0].id);
   assert.equal(known.has(mockData.verbs[0].entries[0].id), false);
+});
+
+test('качественные повторения: 80 не считается, 81+ считается; цель 5/10/15/20 и статус выполнения', () => {
+  assert.equal(DEFAULT_REP_TARGET, 5);
+  assert.equal(isValidRepTarget(5), true);
+  assert.equal(isValidRepTarget(10), true);
+  assert.equal(isValidRepTarget(15), true);
+  assert.equal(isValidRepTarget(20), true);
+  assert.equal(isValidRepTarget(7), false);
+
+  assert.equal(shouldCountRep(80), false);
+  assert.equal(shouldCountRep(81), true);
+
+  let reps: Record<string, number> = {};
+  reps = applyRepScore(reps, 'give-up', 80);
+  assert.equal(reps['give-up'] ?? 0, 0);
+  reps = applyRepScore(reps, 'give-up', 81);
+  assert.equal(reps['give-up'], 1);
+
+  for (let i = 0; i < 4; i++) reps = applyRepScore(reps, 'give-up', 95);
+  assert.equal(reps['give-up'], 5);
+  assert.equal(isRepCompleted(reps, 'give-up', 5), true);
+  assert.equal(isRepCompleted(reps, 'give-up', 10), false);
 });

@@ -45,6 +45,8 @@ type Props = {
   language?: string;
   /** Чтение книги проверяем, но в слоты склада и задания ничего не пишем. */
   reportQuality?: boolean;
+  /** Колбэк для экранов с собственным счётчиком качественных повторений. */
+  onResult?: (score: number) => void;
 };
 
 const MODES: Array<{ id: Mode; label: string }> = [
@@ -72,6 +74,7 @@ export function PronunciationCheck({
   initialMode = 'word',
   language = 'en-US',
   reportQuality = true,
+  onResult,
 }: Props) {
   const styles = useSkinStyles(makeStyles);
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -213,6 +216,7 @@ export function PronunciationCheck({
       setResult(data);
       setStatus('');
       setError(data.error ? 'Слова не распознаны — попробуйте ещё раз чуть громче.' : null);
+      if (!data.error && typeof data.score === 'number') onResult?.(data.score);
       if (!data.error && data.score > 0) void recordAttempt(data.score, sentenceIndex);
       if (!data.error && data.score >= QUALITY_SCORE && canSwitchSentence) {
         setStatus('Качественно — следующее предложение…');

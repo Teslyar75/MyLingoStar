@@ -8,6 +8,36 @@ export type VerbHub = {
 
 export const DEFAULT_HIDE_TRANSLATION = true;
 
+export const REP_TARGETS = [5, 10, 15, 20] as const;
+export const DEFAULT_REP_TARGET = 5;
+export const REP_THRESHOLD = 80;
+
+export function isValidRepTarget(target: number): boolean {
+  return (REP_TARGETS as readonly number[]).includes(target);
+}
+
+export function shouldCountRep(score: number): boolean {
+  return score > REP_THRESHOLD;
+}
+
+export function applyRepScore(
+  reps: Readonly<Record<string, number>>,
+  entryId: string,
+  score: number,
+): Record<string, number> {
+  if (!shouldCountRep(score)) return { ...reps };
+  return { ...reps, [entryId]: (reps[entryId] ?? 0) + 1 };
+}
+
+export function isRepCompleted(
+  reps: Readonly<Record<string, number>>,
+  entryId: string,
+  target: number,
+): boolean {
+  return (reps[entryId] ?? 0) >= target;
+}
+
+
 export function isHintRevealed(
   entryId: string,
   hideTranslation: boolean,
