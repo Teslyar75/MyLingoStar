@@ -21,8 +21,9 @@ function messageFor(error: unknown): string {
 export function LoginScreen() {
   const styles = useSkinStyles(makeStyles);
   const { signIn, signUp } = useAuth();
-  const [callsign, setCallsign] = useState('');
-  const [pin, setPin] = useState('');
+  // Тестовый вход: по умолчанию подставлены «George Orwell» / «1984».
+  const [callsign, setCallsign] = useState('George Orwell');
+  const [pin, setPin] = useState('1984');
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
