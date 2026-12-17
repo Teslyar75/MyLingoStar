@@ -30,6 +30,7 @@ export type RootStack = {
   SetWords: { id: string; title?: string };
   Verbs: undefined;
   VerbDetail: { lemma: string };
+  PhrasalVerbs: undefined;
   Books: undefined;
   FreeBooks: undefined;
   BookReader: { id: number; title?: string; position?: number };

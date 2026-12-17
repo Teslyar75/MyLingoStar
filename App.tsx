@@ -33,6 +33,7 @@ import { TeacherProgressScreen } from './src/screens/TeacherProgressScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { VerbDetailScreen } from './src/screens/VerbDetailScreen';
 import { VerbScreen } from './src/screens/VerbScreen';
+import { PhrasalVerbsScreen } from './src/screens/PhrasalVerbsScreen';
 import { WarehouseScreen } from './src/screens/WarehouseScreen';
 import { colors, useSkin } from './src/theme';
 import { SkinProvider } from './src/theme/SkinContext';
@@ -108,6 +109,7 @@ function Root() {
       <Stack.Screen name="SetWords" component={SetWordsScreen} options={{ title: t('Слова набора') }} />
       <Stack.Screen name="Verbs" component={VerbScreen} options={{ title: t('Склонение глаголов') }} />
       <Stack.Screen name="VerbDetail" component={VerbDetailScreen} options={{ title: t('Глагол') }} />
+      <Stack.Screen name="PhrasalVerbs" component={PhrasalVerbsScreen} options={{ title: t('Фразовые глаголы') }} />
       <Stack.Screen name="Books" component={BooksScreen} options={{ title: t('Книги') }} />
       <Stack.Screen name="FreeBooks" component={FreeBooksScreen} options={{ title: t('Свободные книги') }} />
       <Stack.Screen name="BookReader" component={BookReaderScreen} options={{ title: t('Чтение') }} />

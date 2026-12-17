@@ -29,14 +29,16 @@
 Экран `ActivityScreen` рисует `merged.activity` неделями по 7 дней, подписывает месяцы и показывает по нажатию число подходов и разложение по Star Typing / Monkeytype. Отдельного экрана набора текста нет: тепловая карта берётся готовой с сервера.
 
 ### Словарь, CEFR, грамматика
-
+ 
 | Эндпоинт | Что даёт мобильному |
 | --- | --- |
 | `GET /api/english/word-of-day` | карточка «Слово дня» на «Сегодня» |
 | `GET /api/english/progress` | повторения (`due`), серия, XP, уровень |
+| `GET /api/english/phrasal-verbs?verb=give` | 20 базовых глаголов, 152 фразовые связки с CEFR, примерами, озвучкой; `?verb=` фильтрует по глаголу на сервере; формат см. ниже |
 | `GET /api/english/log?limit=…` | последние повторения |
 | `POST /api/english/review`, `/api/english/attempt` | отправка прогресса в общий аккаунт |
 | `GET /api/english/words`, `/api/english/words/{id}`, `/api/english/lookup?q=…` | словарь и карточка сканера |
+| `GET /api/english/phrasal-verbs?verb=give` | `{version:1, verbs:[{verb,ru,entries:[{id,phrase,particles[],meaning_ru,level,examples:[{en,ru}],source}]}]}` — 20 глаголов, 152 записи, `source=easy_english_academmy`; `give=9`, `look=7`, `take=10`, `come=8` связок; без `?verb=` — весь список |
 | `GET /api/english/sets` | наборы: `id`, `title`, `total`, `known`, `pct`, `prev`, `unlocked`, `hint`; поля `cefr` нет |
 | `GET /api/english/set/{set_id}?q=&offset=&limit=` | страница слов набора; те же поля замка; **403** с `hint`, если набор закрыт |
 | `POST /api/english/known` | `word_id`, `known`, `my_tr` — «Знаю» в сканере, переход на склад |

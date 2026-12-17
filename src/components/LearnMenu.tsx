@@ -11,6 +11,7 @@ export type LearnMenuTarget =
   | { screen: 'Books' }
   | { screen: 'Grammar' }
   | { screen: 'Verbs' }
+  | { screen: 'PhrasalVerbs' }
   | { screen: 'Sets'; params: { mode: 'cefr' | 'frequency' } };
 
 export const LEARN_MENU: Array<{
@@ -54,6 +55,13 @@ export const LEARN_MENU: Array<{
     label: 'Склонение глаголов',
     hint: '12 времён с примерами и проверкой произношения каждой формы.',
     target: { screen: 'Verbs' },
+  },
+  {
+    id: 'phrasal',
+    icon: '🔗',
+    label: 'Фразовые глаголы',
+    hint: '20 базовых глаголов, 152 связки с CEFR, примерами и озвучкой.',
+    target: { screen: 'PhrasalVerbs' },
   },
   {
     id: 'cefr',
@@ -102,6 +110,7 @@ const REQUIRED_SECTION: Record<string, string> = {
   books: 'books',
   grammar: 'grammar',
   verbs: 'verbs',
+  phrasal: 'phrasal',
   cefr: 'cefr',
   frequency: 'frequency',
 };
@@ -119,6 +128,7 @@ export function LearnMenu({
     grammar: 'Уроки с теорией, таблицами и упражнениями.',
     cefr: 'Уровни от A1 до C2. Слова приходят из плагина выбранного языка.',
     frequency: 'Частотные наборы выбранного языка. Слова приходят из плагина.',
+    phrasal: 'Фразовые глаголы доступны только для английского.',
   };
   const visible = LEARN_MENU.filter((item) => {
     const required = REQUIRED_SECTION[item.id];

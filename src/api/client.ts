@@ -1102,3 +1102,32 @@ export const practiceTaskEvents = (taskId: number) =>
     task_id: number;
     events: Array<{ kind: string; actor_id: number | null; detail: string; created_at: string }>;
   }>(`/api/english/practice/tasks/${taskId}/events`);
+
+// --- Фразовые глаголы (общая база, GET /api/english/phrasal-verbs) ---
+export type PhrasalExample = { en: string; ru: string };
+
+export type PhrasalEntry = {
+  id: string;
+  phrase: string;
+  particles: string[];
+  meaning_ru: string;
+  level: string;
+  examples: PhrasalExample[];
+  source?: string;
+};
+
+export type PhrasalVerb = {
+  verb: string;
+  ru: string;
+  entries: PhrasalEntry[];
+};
+
+export type PhrasalVerbsResponse = {
+  version: number;
+  verbs: PhrasalVerb[];
+};
+
+export const getPhrasalVerbs = (verb?: string) =>
+  apiGet<PhrasalVerbsResponse>(
+    `/api/english/phrasal-verbs${verb ? `?verb=${encodeURIComponent(verb)}` : ''}`
+  );
