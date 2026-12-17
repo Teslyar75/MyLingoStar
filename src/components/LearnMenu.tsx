@@ -132,6 +132,12 @@ export function LearnMenu({
   };
   const visible = LEARN_MENU.filter((item) => {
     const required = REQUIRED_SECTION[item.id];
+    if (item.id === 'phrasal') {
+      // Сервер пока не присылает раздел «phrasal» в available_sections.
+      // Фразовые глаголы — английский раздел, как «Склонение глаголов»:
+      // показываем там же, где есть verbs (или если сервер явно прислал phrasal).
+      return !sections || sections.includes('phrasal') || sections.includes('verbs');
+    }
     return !required || !sections || sections.includes(required);
   });
   return (
