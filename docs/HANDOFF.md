@@ -490,3 +490,13 @@ Done:
 - Фирменные шрифты скинов не подключены (`expo-font` не установлен).
 - Выбор скина не синхронизирован с десктопом и вебом (там он хранится у пилота).
 - **Словообразование в мобильном (19.12):** экран WordFormationScreen (GET /api/english/word-formation, POST known/rep/target), пункт «Словообразование» в LearnMenu. API мобильного поднимается из D:\Star Typing Web\backend; туда возвращены маршруты word formation и phrasal verbs (коммит 60f62b6). Проверки: npx tsc --noEmit — ок, npm test — 34/34, API проверен на 334 карточках.
+
+### Сверка паритета клиентов (19.12)
+
+- В `main` (локально, без push) влиты ветки: `363787b` — словообразование + локальный запуск API; `5b7bb6f` — фразовые глаголы (аккордеон + пункт меню); `443d8a3` — 299 глаголов в 12 временах + prefill логина.
+- `LearnMenu` содержит пункты: склад, книги, грамматика, глаголы, фразовые глаголы, словообразование, CEFR, частотные наборы.
+- Проверки мобильного: `npx tsc --noEmit` — exit 0, `npm test` — 34/34, `node --test tests/phrasalVerbs.test.ts` — 21/21.
+- Общий API на 8000 перезапущен из `D:\Star Typing Web\backend`; `/api/languages` для `en` теперь отдаёт также `phrasal` и `word_formation`. Expo web запущен на `http://localhost:5173` (start-mobile.ps1), отвечает 200; веб-версия Star Typing Web — на `http://127.0.0.1:5174`.
+- CORS общего API разрешает origins 5173 и 5174. `stop-mobile.ps1` освобождает 8000 и 5173; `stop-web.ps1` — 8000 и 5174 (оба могут остановить общий API).
+- Ветки `origin/agent/pickle/quick-sort` (неиспользуемые компоненты) и `origin/backup/2026-12-17-wip` (скрипты/доки) решено не сливать.
+- Пуш/PR не выполнялись.
