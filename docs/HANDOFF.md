@@ -499,4 +499,4 @@ Done:
 - Общий API на 8000 перезапущен из `D:\Star Typing Web\backend`; `/api/languages` для `en` теперь отдаёт также `phrasal` и `word_formation`. Expo web запущен на `http://localhost:5173` (start-mobile.ps1), отвечает 200; веб-версия Star Typing Web — на `http://127.0.0.1:5174`.
 - CORS общего API разрешает origins 5173 и 5174. `stop-mobile.ps1` освобождает 8000 и 5173; `stop-web.ps1` — 8000 и 5174 (оба могут остановить общий API).
 - Ветки `origin/agent/pickle/quick-sort` (неиспользуемые компоненты) и `origin/backup/2026-12-17-wip` (скрипты/доки) решено не сливать.
-- Пуш/PR не выполнялись.
+- Ветка `agent/orion/mobile-parity-2026-12-19` отправлена в `origin`, открыт PR #17: https://github.com/Teslyar75/MyLingoStar/pull/17.
