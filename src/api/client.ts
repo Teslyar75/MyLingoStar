@@ -1160,3 +1160,51 @@ export const recordPhrasalRep = (entry_id: string, score: number) =>
 
 export const setPhrasalRepTarget = (target: number) =>
   apiPost<{ target: number }>('/api/english/phrasal-verbs/rep-target', { target });
+
+// --- Словообразование (общая база, GET /api/english/word-formation) ---
+export type WordFormationEntry = {
+  id: string;
+  category: string;
+  subkind?: string;
+  base?: string;
+  derived?: string;
+  affix?: string;
+  rule?: string;
+  pos_base?: string;
+  pos_derived?: string;
+  base_ru?: string;
+  meaning_ru?: string;
+  level?: string;
+  ipa?: string;
+  example_en?: string;
+  example_ru?: string;
+  family?: string[];
+  reps?: number;
+  rep_target?: number;
+  known?: boolean;
+};
+
+export type WordFormationCategory = { id: string; title: string; icon?: string; desc?: string };
+
+export type WordFormationResponse = {
+  version: number;
+  title?: string;
+  lang?: string;
+  categories: WordFormationCategory[];
+  entries: WordFormationEntry[];
+  rep_target?: number;
+};
+
+export const getWordFormation = () => apiGet<WordFormationResponse>('/api/english/word-formation');
+
+export const setWordFormationKnown = (entry_id: string, known: boolean) =>
+  apiPost<{ ok: boolean; entry_id: string; known: boolean }>('/api/english/word-formation/known', { entry_id, known });
+
+export const recordWordFormationRep = (entry_id: string, score: number) =>
+  apiPost<{ ok: boolean; entry_id: string; counted: boolean; reps: number; target: number }>(
+    '/api/english/word-formation/rep',
+    { entry_id, score },
+  );
+
+export const setWordFormationRepTarget = (target: number) =>
+  apiPost<{ ok: boolean; target: number }>('/api/english/word-formation/target', { target });
