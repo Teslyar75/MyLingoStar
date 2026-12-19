@@ -12,6 +12,7 @@ export type LearnMenuTarget =
   | { screen: 'Grammar' }
   | { screen: 'Verbs' }
   | { screen: 'PhrasalVerbs' }
+  | { screen: 'WordFormation' }
   | { screen: 'Sets'; params: { mode: 'cefr' | 'frequency' } };
 
 export const LEARN_MENU: Array<{
@@ -64,6 +65,13 @@ export const LEARN_MENU: Array<{
     target: { screen: 'PhrasalVerbs' },
   },
   {
+    id: 'word_formation',
+    icon: '🧩',
+    label: 'Словообразование',
+    hint: 'Префиксы, суффиксы, конверсия, сложные слова и семейства слов.',
+    target: { screen: 'WordFormation' },
+  },
+  {
     id: 'cefr',
     icon: '🎓',
     label: 'Наборы слов A1 — C2',
@@ -111,6 +119,7 @@ const REQUIRED_SECTION: Record<string, string> = {
   grammar: 'grammar',
   verbs: 'verbs',
   phrasal: 'phrasal',
+  word_formation: 'word_formation',
   cefr: 'cefr',
   frequency: 'frequency',
 };
@@ -133,10 +142,12 @@ export function LearnMenu({
   const visible = LEARN_MENU.filter((item) => {
     const required = REQUIRED_SECTION[item.id];
     if (item.id === 'phrasal') {
-      // Сервер пока не присылает раздел «phrasal» в available_sections.
-      // Фразовые глаголы — английский раздел, как «Склонение глаголов»:
-      // показываем там же, где есть verbs (или если сервер явно прислал phrasal).
+      // Фразовые глаголы доступны, когда есть phrasal или verbs.
       return !sections || sections.includes('phrasal') || sections.includes('verbs');
+    }
+    if (item.id === 'word_formation') {
+      // Словообразование — рядом с глаголами/фразовыми; показываем при word_formation/verbs или без ограничений.
+      return !sections || sections.includes('word_formation') || sections.includes('verbs') || sections.includes('phrasal');
     }
     return !required || !sections || sections.includes(required);
   });

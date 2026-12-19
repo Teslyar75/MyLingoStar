@@ -51,7 +51,7 @@ export function VerbScreen({ navigation }: Props) {
     let alive = true;
     setLoading(true);
     const timer = setTimeout(() => {
-      void englishVerbs(query.trim(), 80)
+      void englishVerbs(query.trim(), 400)
         .then((data) => {
           if (alive) {
             setVerbs(data.items ?? []);

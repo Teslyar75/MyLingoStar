@@ -38,6 +38,9 @@ export function LearnScreen() {
       case 'PhrasalVerbs':
         navigation.navigate('PhrasalVerbs');
         break;
+      case 'WordFormation':
+        navigation.navigate('WordFormation');
+        break;
       case 'Sets':
         navigation.navigate('Sets', target.params);
         break;
